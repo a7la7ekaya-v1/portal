@@ -1,6 +1,20 @@
+style attribute {
+    --a7la7ekaya-sp-primary: #600;
+    --a7la7ekaya-sp-primary-dark: #800000;
+    --a7la7ekaya-sp-on-primary: #ffffff;
+    --a7la7ekaya-sp-accent: rgb(127, 124, 63);
+    --a7la7ekaya-sp-accent-light: rgb(163, 160, 116);
+    --a7la7ekaya-sp-bg: rgb(255, 213, 201);
+    --a7la7ekaya-sp-soft: rgb(239, 201, 189);
+    --a7la7ekaya-sp-card: rgb(255, 255, 255);
+    --a7la7ekaya-sp-text: #1f2918;
+    --a7la7ekaya-sp-muted: #5a6550;
+    --a7la7ekaya-sp-border: rgb(199, 172, 157);
+    --a7la7ekaya-sp-font: Arial;
+}
 #a7la7ekaya-star-portal {
-    --a7la7ekaya-sp-primary: #334027;
-    --a7la7ekaya-sp-primary-dark: #232d1a;
+    --a7la7ekaya-sp-primary: #6f2b20;
+    --a7la7ekaya-sp-primary-dark: #682419;
     --a7la7ekaya-sp-on-primary: #ffffff;
     --a7la7ekaya-sp-accent: #a69b48;
     --a7la7ekaya-sp-accent-light: #cfc46e;
@@ -11,7 +25,6 @@
     --a7la7ekaya-sp-muted: #5a6550;
     --a7la7ekaya-sp-border: #b8c2a1;
     --a7la7ekaya-sp-font: Tahoma, "Segoe UI", Arial, sans-serif;
-
     direction: rtl;
     font-family: Tahoma, "Segoe UI", Arial, sans-serif;
     font-family: var(--a7la7ekaya-sp-font);
@@ -28,6 +41,7 @@
     box-sizing: border-box;
     font-size: 12px;
 }
+
 
 #a7la7ekaya-star-portal * {
     box-sizing: border-box;
