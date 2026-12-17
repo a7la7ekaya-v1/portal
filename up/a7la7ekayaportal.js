@@ -2470,3 +2470,1970 @@
         }
     });
 })();
+
+
+
+
+
+(function () {
+    if (!document.getElementById('a7la7ekaya-honor-board')) return;
+
+    var A7LA7EKAYA_CACHE_KEY = 'a7la7ekaya_honor_board_v6';
+    var A7LA7EKAYA_TOPIC_CFG_KEY = 'a7la7ekaya_hb_topic_cfg_v1';
+    var A7LA7EKAYA_ADMIN_CFG_KEY = 'a7la7ekaya_hb_admin_cfg_v1';
+    var A7LA7EKAYA_CACHE_TTL = 10 * 60 * 1000;
+    var A7LA7EKAYA_TOPIC_TTL = 15 * 1000;
+
+    var DEFAULT_HB_CFG = {
+        boardTitle: 'لوحة الشرف — المتصدرون والمميزون',
+        boardSub: 'متصدر اليوم | الأسبوع | الشهر | المنتدى | أفضل عضو | مشرف | مراقب | مدير',
+        showHeaderSub: true,
+        showDayCard: true,
+        showWeekCard: true,
+        showMonthCard: true,
+        showOverallCard: true,
+        showBestMember: true,
+        showBestMod: true,
+        showBestSupervisor: true,
+        showBestAdmin: true,
+        avatarMode: 'avatar',
+        showInteractions: true,
+        showRankTitle: true,
+        showStatsChip: true,
+        showProfileBtn: true,
+        showOnlineDot: true,
+        bestMemberPick: '',
+        bestModPick: '',
+        bestSupervisorPick: '',
+        bestAdminPick: '',
+        themeMode: 'auto',
+        customPrimary: '#2563eb',
+        customAccent: '#d4af37'
+    };
+
+    var lastLoadedBoardData = null;
+    var remoteHbCfg = null;
+    var remoteHbSnaps = null;
+    var remoteHbAdminU1 = false;
+    var loadedHbFromTopic = false;
+
+    function mkSvg(w, h, pathD) {
+        return '\x3Csvg class="a7la7ekaya-svg" width="' + w + '" height="' + h + '" viewBox="0 0 24 24" fill="currentColor">\x3Cpath d="' + pathD + '"/>\x3C/svg>';
+    }
+
+    var A7LA7EKAYA_ICONS = {
+        sun: mkSvg(14, 14, 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5h-1v3h2V2h-1zm0 17h-1v3h2v-3h-1zM4.22 5.64l1.41-1.41L7.75 6.35 6.34 7.76 4.22 5.64zm12.02 12.02l1.41-1.41 2.12 2.12-1.41 1.41-2.12-2.12zM2 11v2h3v-2H2zm17 0v2h3v-2h-3zM6.34 16.24l1.41 1.41-2.12 2.12-1.41-1.41 2.12-2.12zm12.02-12.02l1.41 1.41-2.12 2.12-1.41-1.41 2.12-2.12z'),
+        medal: mkSvg(14, 14, 'M12 2a7 7 0 0 0-4 12.74V22l4-2 4 2v-7.26A7 7 0 0 0 12 2zm0 10a5 5 0 1 1 0-10 5 5 0 0 1 0 10z'),
+        star: mkSvg(14, 14, 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'),
+        crown: mkSvg(14, 14, 'M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm0 2h14v2H5v-2z'),
+        user: mkSvg(14, 14, 'M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'),
+        shield: mkSvg(14, 14, 'M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z'),
+        badge: mkSvg(14, 14, 'M12 2l2.39 4.84L20 7.62l-4 3.9.94 5.5L12 14.4l-4.94 2.62.94-5.5-4-3.9 5.61-.78L12 2z'),
+        flame: mkSvg(13, 13, 'M13.5 2c.2 3.1-1.7 5.2-3.4 7-1.6 1.7-3.1 3.3-3.1 6a5 5 0 0 0 10 0c0-3.3-2.1-5.6-3.5-8.5-.4-.8-.1-2.5 0-4.5z'),
+        chat: mkSvg(11, 11, 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z'),
+        heart: mkSvg(11, 11, 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'),
+        point: mkSvg(11, 11, 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z'),
+        topic: mkSvg(11, 11, 'M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm-1 7V3.5L18.5 9H13z')
+    };
+
+    function a7la7ekayaClosest(el, selector) {
+        if (!el) return null;
+        if (el.closest) {
+            try { return el.closest(selector); } catch (e) { return null; }
+        }
+        var cur = el;
+        while (cur && cur.nodeType === 1) {
+            try { if (cur.matches && cur.matches(selector)) return cur; } catch (e) {}
+            cur = cur.parentElement;
+        }
+        return null;
+    }
+
+    function toggleElVisible(el, show) {
+        if (!el) return;
+        var cls = (el.className || '').replace(/\ba7la7ekaya-hidden\b/g, '').replace(/\s+/g, ' ').trim();
+        el.className = show ? cls : (cls ? cls + ' a7la7ekaya-hidden' : 'a7la7ekaya-hidden');
+    }
+
+    function a7la7ekayaDecodeBuffer(buffer, contentType) {
+        var bytes = new Uint8Array(buffer);
+        var ct = (contentType || '').toLowerCase();
+        var charset = '';
+        var mCt = ct.match(/charset=([^\s;]+)/i);
+        if (mCt) charset = mCt[1].replace(/['"]/g, '').trim();
+
+        if (!charset) {
+            var headAscii = '';
+            var limit = Math.min(bytes.length, 2500);
+            for (var i = 0; i < limit; i++) headAscii += String.fromCharCode(bytes[i]);
+            var mMeta = headAscii.match(/charset\s*=\s*['"]?([a-zA-Z0-9_-]+)/i);
+            if (mMeta) charset = mMeta[1].trim();
+        }
+        if (!charset) charset = document.characterSet || document.charset || 'utf-8';
+
+        try {
+            return new TextDecoder(charset).decode(bytes);
+        } catch (e) {
+            try { return new TextDecoder('utf-8').decode(bytes); } catch (e2) { return ''; }
+        }
+    }
+
+    function a7la7ekayaFetchHtml(url) {
+        if (window.fetch && window.TextDecoder) {
+            return fetch(url, { credentials: 'same-origin' }).then(function (r) {
+                var ct = r.headers ? (r.headers.get('content-type') || '') : '';
+                return r.arrayBuffer().then(function (buf) {
+                    return a7la7ekayaDecodeBuffer(buf, ct);
+                });
+            });
+        }
+        return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('GET', url, true);
+            xhr.withCredentials = true;
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    if (xhr.status >= 200 && xhr.status < 400) resolve(xhr.responseText);
+                    else reject(new Error('HTTP ' + xhr.status));
+                }
+            };
+            xhr.send();
+        });
+    }
+
+    function a7la7ekayaPostForm(actionUrl, paramsStr) {
+        if (window.fetch && window.TextDecoder) {
+            return fetch(actionUrl, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+                body: paramsStr
+            }).then(function (r) {
+                var ct = r.headers ? (r.headers.get('content-type') || '') : '';
+                return r.arrayBuffer().then(function (buf) { return a7la7ekayaDecodeBuffer(buf, ct); });
+            });
+        }
+        return new Promise(function (resolve, reject) {
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', actionUrl, true);
+            xhr.withCredentials = true;
+            xhr.setRequestHeader('Content-Type', 'application/x-www-form-urlencoded; charset=UTF-8');
+            xhr.onreadystatechange = function () {
+                if (xhr.readyState === 4) {
+                    if (xhr.status >= 200 && xhr.status < 400) resolve(xhr.responseText);
+                    else reject(new Error('HTTP ' + xhr.status));
+                }
+            };
+            xhr.send(paramsStr);
+        });
+    }
+
+    function a7la7ekayaEscapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (m) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m];
+        });
+    }
+
+    function a7la7ekayaToEnglishDigits(str) {
+        return String(str || '')
+            .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+            .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+    }
+
+    function a7la7ekayaNormalizeArabic(str) {
+        return a7la7ekayaToEnglishDigits(str)
+            .replace(/[\u064B-\u065F\u0670\u0640\u202F]/g, '')
+            .replace(/[أإآ]/g, 'ا')
+            .replace(/ة/g, 'ه')
+            .replace(/[:：\s]+/g, ' ')
+            .trim()
+            .toLowerCase();
+    }
+
+    function a7la7ekayaNormalizeProfilePath(rawHref) {
+        if (!rawHref) return '';
+        try {
+            var u = new URL(rawHref, window.location.origin);
+            var path = u.pathname + u.search;
+            if (/^\/u\d+(?:-[^?#]*)?\/?$/i.test(u.pathname) ||
+                (/^\/profile(?:\.forum|\.php)?$/i.test(u.pathname) && /[?&]u=\d+/i.test(u.search))) {
+                return path;
+            }
+        } catch (e) {
+            if (/^\/?u\d+(?:-[^?#]*)?\/?$/i.test(rawHref) || /[?&]u=\d+/i.test(rawHref)) {
+                return rawHref.charAt(0) === '/' ? rawHref : ('/' + rawHref);
+            }
+        }
+        return '';
+    }
+
+    function getUserIdFromPath(path) {
+        if (!path) return '';
+        var m = String(path).match(/\/u(\d+)(?:[-?#]|$)/i) || String(path).match(/[?&]u=(\d+)/i);
+        return m ? m[1] : '';
+    }
+
+    function a7la7ekayaCleanLinkName(link) {
+        if (!link) return '';
+        var clone = link.cloneNode(true);
+        var icons = clone.querySelectorAll('.group-icon, i.material-icons, i.fa, i.fas, i.far, svg');
+        for (var i = 0; i < icons.length; i++) {
+            if (icons[i].parentNode) icons[i].parentNode.removeChild(icons[i]);
+        }
+        return (clone.textContent || '').replace(/\u202F/g, ' ').trim();
+    }
+
+    function isAdminU1() {
+        try {
+            if (remoteHbAdminU1) return true;
+            if (window._userdata && Number(window._userdata.user_id) === 1) return true;
+            var tbLinks = document.querySelectorAll('#fa_toolbar a, #fa_menulist a, .fa_tb_avatar a, #main-user-menu a');
+            var hasLogout = !!document.querySelector('a[href*="logout"], #logout');
+            if (hasLogout) {
+                for (var i = 0; i < tbLinks.length; i++) {
+                    if (getUserIdFromPath(a7la7ekayaNormalizeProfilePath(tbLinks[i].getAttribute('href'))) === '1') return true;
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    /* ======== نظام حفظ وقراءة الإعدادات العامة للجميع ======== */
+    function stripHash(url) {
+        var s = String(url || '').trim();
+        var i = s.indexOf('#');
+        return i === -1 ? s : s.substring(0, i);
+    }
+
+    function normAnyPath(rawHref) {
+        if (!rawHref) return '';
+        try {
+            var u = new URL(rawHref, window.location.origin);
+            return u.pathname + u.search + u.hash;
+        } catch (e) {
+            return rawHref;
+        }
+    }
+
+    function buildTopicCandidates(rawUrl) {
+        var clean = stripHash(normAnyPath(rawUrl));
+        if (!clean) return [];
+        var arr = [clean];
+        if (clean.charAt(clean.length - 1) === '-') arr.push(clean + 'topic');
+        return arr;
+    }
+
+    function getGlobalHbTopicUrl() {
+        var u = window.A7LA7EKAYA_HB_CFG_TOPIC || window.A7LA7EKAYA_SP_CFG_TOPIC || '';
+        if (!u && isAdminU1()) {
+            try { u = localStorage.getItem('a7la7ekaya_hb_topic_url') || ''; } catch (e) {}
+        }
+        return String(u || '').trim();
+    }
+
+    function encodeHbB64(obj) {
+        var json = JSON.stringify(obj);
+        var utf8 = unescape(encodeURIComponent(json));
+        return btoa(utf8).split('+').join('-').split('/').join('_').split('=').join('');
+    }
+
+    function decodeHbB64(b64) {
+        var s = String(b64 || '').replace(/[\s\u200B-\u200D\uFEFF]+/g, '').split('-').join('+').split('_').join('/');
+        while (s.length % 4 !== 0) s += '=';
+        return JSON.parse(decodeURIComponent(escape(atob(s))));
+    }
+
+    function chunkStr(str, len) {
+        var out = [];
+        for (var i = 0; i < str.length; i += len) out.push(str.substring(i, i + len));
+        return out.join(' ');
+    }
+
+    function stripMarkers(str, startMark, endMark) {
+        var s = String(str || '');
+        var idx = s.indexOf(startMark);
+        while (idx !== -1) {
+            var endIdx = s.indexOf(endMark, idx + startMark.length);
+            if (endIdx === -1) break;
+            s = s.substring(0, idx) + s.substring(endIdx + endMark.length);
+            idx = s.indexOf(startMark);
+        }
+        return s;
+    }
+
+    function stripOldHbTag(msg) {
+        var s = String(msg || '');
+        s = stripMarkers(s, '[size=1][color=#888888]A7HB_BEGIN', 'A7HB_END[/color][/size]');
+        s = stripMarkers(s, 'A7HB_BEGIN', 'A7HB_END');
+        return s.trim();
+    }
+
+    function extractHbCfgFromDoc(doc) {
+        if (!doc || !doc.body) return null;
+        var txt = doc.body.textContent || '';
+        var start = txt.lastIndexOf('A7HB_BEGIN');
+        if (start === -1) return null;
+        var end = txt.indexOf('A7HB_END', start + 10);
+        if (end === -1) return null;
+        try {
+            var parsed = decodeHbB64(txt.substring(start + 10, end));
+            if (parsed && typeof parsed === 'object') return parsed;
+        } catch (e) {}
+        return null;
+    }
+
+    function applyParsedHbPayload(parsed) {
+        if (!parsed || typeof parsed !== 'object') return;
+        loadedHbFromTopic = true;
+        if (parsed._snaps && typeof parsed._snaps === 'object') remoteHbSnaps = parsed._snaps;
+        var clean = {};
+        for (var k in parsed) {
+            if (Object.prototype.hasOwnProperty.call(DEFAULT_HB_CFG, k)) clean[k] = parsed[k];
+        }
+        remoteHbCfg = clean;
+    }
+
+    function fetchGlobalHbConfig(force) {
+        var tUrl = getGlobalHbTopicUrl();
+        if (!tUrl) return Promise.resolve(null);
+
+        if (!force) {
+            try {
+                var raw = localStorage.getItem(A7LA7EKAYA_TOPIC_CFG_KEY);
+                if (raw) {
+                    var cObj = JSON.parse(raw);
+                    if (cObj && cObj.url === tUrl && Date.now() - cObj.time < A7LA7EKAYA_TOPIC_TTL && cObj.cfg) {
+                        applyParsedHbPayload(cObj.cfg);
+                        return Promise.resolve(cObj.cfg);
+                    }
+                }
+            } catch (e) {}
+        }
+
+        var cands = buildTopicCandidates(tUrl);
+        var idx = 0;
+        function step() {
+            if (idx >= cands.length) return Promise.resolve(null);
+            var base = cands[idx++];
+            var u = base + (base.indexOf('?') === -1 ? '?_' : '&_=') + Date.now();
+            return a7la7ekayaFetchHtml(u).then(function (html) {
+                var parsed = extractHbCfgFromDoc(new DOMParser().parseFromString(html, 'text/html'));
+                if (parsed) {
+                    applyParsedHbPayload(parsed);
+                    try {
+                        localStorage.setItem(A7LA7EKAYA_TOPIC_CFG_KEY, JSON.stringify({ url: tUrl, time: Date.now(), cfg: parsed }));
+                    } catch (e) {}
+                    return parsed;
+                }
+                return step();
+            }).catch(function () { return step(); });
+        }
+        return step();
+    }
+
+    function packSnaps(dataObj) {
+        if (!dataObj) return null;
+        var keys = ['day', 'week', 'month', 'overall', 'bestMember', 'bestMod', 'bestSupervisor', 'bestAdmin'];
+        var snaps = {};
+        for (var i = 0; i < keys.length; i++) {
+            var m = dataObj[keys[i]];
+            if (!m || !m.name || m._status) continue;
+            var it = m.interactions || {};
+            snaps[keys[i]] = {
+                n: m.name,
+                h: m.href || '',
+                c: m.color || '',
+                ct: m.countText || '',
+                a: m.avatar || '',
+                rk: it.rank || '',
+                tp: it.totalPosts || '',
+                rp: it.reputation || '',
+                pt: it.points || '',
+                tc: it.topics || '',
+                on: it.online ? 1 : 0
+            };
+        }
+        return snaps;
+    }
+
+    function unpackSnap(s) {
+        if (!s || !s.n) return null;
+        return {
+            name: s.n,
+            href: s.h || '#',
+            color: s.c || '',
+            countText: s.ct || '',
+            avatar: s.a || '',
+            interactions: {
+                rank: s.rk || '',
+                totalPosts: s.tp || '',
+                reputation: s.rp || '',
+                points: s.pt || '',
+                topics: s.tc || '',
+                online: !!s.on
+            }
+        };
+    }
+
+    function saveHbConfigToTopic(tUrl, newCfg, snapsObj, onDone) {
+        if (!tUrl) {
+            onDone(false, 'لم يتم تحديد رابط موضوع الإعدادات.');
+            return;
+        }
+        var cands = buildTopicCandidates(tUrl);
+        var idx = 0;
+
+        function tryEdit() {
+            if (idx >= cands.length) {
+                onDone(false, 'تعذر فتح الموضوع أو زر التعديل. تأكد أن الموضوع عام ومفتوح وملكك بحساب /u1.');
+                return;
+            }
+            var cleanTopicUrl = cands[idx++];
+            a7la7ekayaFetchHtml(cleanTopicUrl + (cleanTopicUrl.indexOf('?') === -1 ? '?_' : '&_=') + Date.now()).then(function (tHtml) {
+                var tDoc = new DOMParser().parseFromString(tHtml, 'text/html');
+                var editLink = tDoc.querySelector('a[href*="mode=editpost"]');
+                if (!editLink) { tryEdit(); return; }
+
+                var editUrl = normAnyPath(editLink.getAttribute('href'));
+                a7la7ekayaFetchHtml(editUrl).then(function (eHtml) {
+                    var eDoc = new DOMParser().parseFromString(eHtml, 'text/html');
+                    var srcForm = eDoc.querySelector('form[action*="post"], form[name="post"], #postform');
+                    if (!srcForm) { onDone(false, 'تعذر العثور على نموذج تعديل المشاركة.'); return; }
+
+                    var ver = Date.now();
+                    var payload = { _v: ver };
+                    for (var k in newCfg) {
+                        if (Object.prototype.hasOwnProperty.call(newCfg, k)) payload[k] = newCfg[k];
+                    }
+                    if (snapsObj) payload._snaps = snapsObj;
+
+                    var enc = encodeHbB64(payload);
+                    var tag = '[size=1][color=#888888]A7HB_BEGIN ' + chunkStr(enc, 32) + ' A7HB_END[/color][/size]';
+
+                    var pairs = [];
+                    var fields = srcForm.querySelectorAll('input, select, textarea');
+                    var postVal = '';
+                    for (var i = 0; i < fields.length; i++) {
+                        var el = fields[i];
+                        var nm = el.getAttribute('name');
+                        if (!nm) continue;
+                        var tp = (el.getAttribute('type') || '').toLowerCase();
+                        if (tp === 'submit' || el.tagName === 'BUTTON') {
+                            if (nm === 'post' && !postVal) postVal = el.value || '1';
+                            continue;
+                        }
+                        if (tp === 'button' || tp === 'reset' || tp === 'file' || nm === 'disable_bbcode') continue;
+                        if ((tp === 'checkbox' || tp === 'radio') && !el.checked) continue;
+
+                        var val = el.value;
+                        if (nm === 'message') {
+                            var baseTxt = stripOldHbTag(val);
+                            if (!baseTxt) baseTxt = 'إعدادات لوحة الشرف والمميزين (تلقائي)';
+                            val = baseTxt + '\n' + tag;
+                        }
+                        pairs.push(encodeURIComponent(nm) + '=' + encodeURIComponent(val));
+                    }
+                    pairs.push('post=' + encodeURIComponent(postVal || '1'));
+
+                    var actionUrl = normAnyPath(srcForm.getAttribute('action') || '/post');
+                    a7la7ekayaPostForm(actionUrl, pairs.join('&')).then(function () {
+                        return a7la7ekayaFetchHtml(cleanTopicUrl + (cleanTopicUrl.indexOf('?') === -1 ? '?_' : '&_=') + Date.now());
+                    }).then(function (vHtml) {
+                        var verified = extractHbCfgFromDoc(new DOMParser().parseFromString(vHtml, 'text/html'));
+                        if (verified && verified._v === ver) {
+                            applyParsedHbPayload(verified);
+                            try {
+                                localStorage.setItem(A7LA7EKAYA_TOPIC_CFG_KEY, JSON.stringify({ url: tUrl, time: Date.now(), cfg: verified }));
+                            } catch (e) {}
+                            onDone(true, 'تم حفظ إعدادات لوحة الشرف وتعميمها للجميع بنجاح!');
+                        } else {
+                            onDone(false, 'لم يتم التحقق من حفظ الإعدادات داخل الموضوع. تأكد أن الموضوع مفتوح ولا توجد حماية تكرار.');
+                        }
+                    }).catch(function () {
+                        onDone(false, 'فشل إرسال التعديل إلى الموضوع.');
+                    });
+                }).catch(function () { onDone(false, 'تعذر فتح صفحة تعديل المشاركة.'); });
+            }).catch(function () { tryEdit(); });
+        }
+        tryEdit();
+    }
+
+    function getActiveHbConfig() {
+        var cfg = {};
+        var k;
+        for (k in DEFAULT_HB_CFG) {
+            if (Object.prototype.hasOwnProperty.call(DEFAULT_HB_CFG, k)) cfg[k] = DEFAULT_HB_CFG[k];
+        }
+        if (window.A7LA7EKAYA_HB_CFG && typeof window.A7LA7EKAYA_HB_CFG === 'object') {
+            for (k in window.A7LA7EKAYA_HB_CFG) {
+                if (Object.prototype.hasOwnProperty.call(cfg, k)) cfg[k] = window.A7LA7EKAYA_HB_CFG[k];
+            }
+        }
+        if (remoteHbCfg && typeof remoteHbCfg === 'object') {
+            for (k in remoteHbCfg) {
+                if (Object.prototype.hasOwnProperty.call(cfg, k)) cfg[k] = remoteHbCfg[k];
+            }
+        }
+        if (isAdminU1()) {
+            try {
+                var raw = localStorage.getItem(A7LA7EKAYA_ADMIN_CFG_KEY);
+                if (raw) {
+                    var saved = JSON.parse(raw);
+                    for (k in saved) {
+                        if (Object.prototype.hasOwnProperty.call(cfg, k)) cfg[k] = saved[k];
+                    }
+                }
+            } catch (e) {}
+        }
+        if (cfg.avatarMode !== 'avatar' && cfg.avatarMode !== 'letter' && cfg.avatarMode !== 'none') {
+            cfg.avatarMode = 'avatar';
+        }
+        return cfg;
+    }
+
+    /* ======== نظام الألوان التكيّفي أو المخصص ======== */
+    function a7la7ekayaParseColor(str) {
+        if (!str || str === 'transparent' || str === 'none') return null;
+        var m = str.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+        if (m) {
+            var a = (m[4] !== undefined) ? parseFloat(m[4]) : 1;
+            if (a < 0.05) return null;
+            return { r: parseInt(m[1], 10), g: parseInt(m[2], 10), b: parseInt(m[3], 10) };
+        }
+        var hex = str.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+        if (hex) {
+            var h = hex[1];
+            if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+            return { r: parseInt(h.substr(0, 2), 16), g: parseInt(h.substr(2, 2), 16), b: parseInt(h.substr(4, 2), 16) };
+        }
+        return null;
+    }
+
+    function a7la7ekayaExtractGradientColor(bgImg) {
+        if (!bgImg || bgImg === 'none') return null;
+        var m = bgImg.match(/rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+(?:\s*,\s*[\d.]+)?\s*\)|#[0-9a-fA-F]{3,6}/);
+        return m ? a7la7ekayaParseColor(m[0]) : null;
+    }
+
+    function a7la7ekayaRgbStr(c) { return 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')'; }
+    function a7la7ekayaRgbaStr(c, a) { return 'rgba(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ', ' + a + ')'; }
+    function a7la7ekayaMixColor(c1, c2, weight) {
+        var w = Math.max(0, Math.min(1, weight));
+        return { r: c1.r * (1 - w) + c2.r * w, g: c1.g * (1 - w) + c2.g * w, b: c1.b * (1 - w) + c2.b * w };
+    }
+    function a7la7ekayaLuminance(c) { return (0.299 * c.r + 0.587 * c.g + 0.114 * c.b) / 255; }
+    function a7la7ekayaIsNearWhite(c) { return c.r > 238 && c.g > 238 && c.b > 238; }
+    function isInsideA7la7ekayaBoard(el) { return !!a7la7ekayaClosest(el, '#a7la7ekaya-honor-board'); }
+
+    function a7la7ekayaFindBgColor(selectors, skipNearWhite) {
+        for (var i = 0; i < selectors.length; i++) {
+            var els = document.querySelectorAll(selectors[i]);
+            for (var j = 0; j < els.length; j++) {
+                if (isInsideA7la7ekayaBoard(els[j])) continue;
+                var cs = window.getComputedStyle(els[j]);
+                var c = a7la7ekayaParseColor(cs.backgroundColor) || a7la7ekayaExtractGradientColor(cs.backgroundImage);
+                if (!c) continue;
+                if (skipNearWhite && a7la7ekayaIsNearWhite(c)) continue;
+                return c;
+            }
+        }
+        return null;
+    }
+
+    function a7la7ekayaFindBorderColor(selectors, surfaceColor) {
+        for (var i = 0; i < selectors.length; i++) {
+            var els = document.querySelectorAll(selectors[i]);
+            for (var j = 0; j < els.length; j++) {
+                if (isInsideA7la7ekayaBoard(els[j])) continue;
+                var cs = window.getComputedStyle(els[j]);
+                var b = a7la7ekayaParseColor(cs.borderTopColor) || a7la7ekayaParseColor(cs.borderBottomColor) || a7la7ekayaParseColor(cs.borderLeftColor);
+                if (!b) continue;
+                if (surfaceColor && Math.abs(b.r - surfaceColor.r) < 10 && Math.abs(b.g - surfaceColor.g) < 10 && Math.abs(b.b - surfaceColor.b) < 10) continue;
+                return b;
+            }
+        }
+        return null;
+    }
+
+    function applyA7la7ekayaAdaptiveTheme() {
+        try {
+            var board = document.getElementById('a7la7ekaya-honor-board');
+            if (!board || !window.getComputedStyle) return;
+            var cfg = getActiveHbConfig();
+
+            var surface = a7la7ekayaFindBgColor([
+                '.a7la-stat-content', 'table.forumline td.row1', '.tborder td.alt1',
+                '.sp-right-card', '.panel', '.forabg .row', '.block-content', '.box-content',
+                '.post-body', '#page-body', '#wrap', 'main', 'body'
+            ], false) || a7la7ekayaParseColor(window.getComputedStyle(document.body).backgroundColor) || { r: 248, g: 250, b: 252 };
+
+            var primary = null;
+            var accent = { r: 212, g: 175, b: 55 };
+
+            if (cfg.themeMode === 'custom') {
+                primary = a7la7ekayaParseColor(cfg.customPrimary) || { r: 37, g: 99, b: 235 };
+                accent = a7la7ekayaParseColor(cfg.customAccent) || accent;
+            } else {
+                primary = a7la7ekayaFindBgColor([
+                    '.a7la-stat-header', 'th.thHead', 'th.thTop', 'table.forumline th',
+                    'td.catHead', 'td.cat', '.tcat', '.thead', '.forabg .header', '.forumbg .header',
+                    '.module .h3', '.maintitle', '.block-header', '.panel-heading', '.card-header',
+                    '.title-bar', '.headerbar', '.sp-title', '.btn-modern', '.button1', '.btn-primary',
+                    'input.mainoption', '.navbar', '#main-menu', '#header-bg', 'header'
+                ], true);
+
+                if (!primary) {
+                    var linkEls = document.querySelectorAll('#page-body a, .topictitle, .sp-title, a');
+                    for (var k = 0; k < linkEls.length; k++) {
+                        if (isInsideA7la7ekayaBoard(linkEls[k])) continue;
+                        var lc = a7la7ekayaParseColor(window.getComputedStyle(linkEls[k]).color);
+                        if (lc && !a7la7ekayaIsNearWhite(lc) && a7la7ekayaLuminance(lc) < 0.72) { primary = lc; break; }
+                    }
+                }
+                if (!primary) primary = { r: 37, g: 99, b: 235 };
+            }
+
+            var isDarkTheme = a7la7ekayaLuminance(surface) < 0.45;
+            var white = { r: 255, g: 255, b: 255 };
+            var black = { r: 0, g: 0, b: 0 };
+
+            var primaryDark = a7la7ekayaMixColor(primary, black, 0.28);
+            var primaryLight = a7la7ekayaMixColor(primary, white, 0.16);
+            var onPrimary = a7la7ekayaLuminance(primary) > 0.58 ? '#111827' : '#ffffff';
+
+            var bgSoft = isDarkTheme ? a7la7ekayaMixColor(surface, black, 0.22) : a7la7ekayaMixColor(surface, primary, 0.05);
+            var cardBg = isDarkTheme ? a7la7ekayaMixColor(surface, white, 0.06) : (a7la7ekayaLuminance(surface) > 0.96 ? white : a7la7ekayaMixColor(surface, white, 0.65));
+            var textColor = isDarkTheme ? '#f1f5f9' : '#1f2937';
+            var mutedColor = isDarkTheme ? '#cbd5e1' : '#64748b';
+            var linkPrimary = isDarkTheme && a7la7ekayaLuminance(primary) < 0.35 ? a7la7ekayaMixColor(primary, white, 0.55) : primary;
+
+            var border = a7la7ekayaFindBorderColor([
+                '.a7la-stat-box', 'table.forumline', '.tborder', '.sp-left-card', '.panel', '.block', '.forabg', '.module'
+            ], surface) || (isDarkTheme ? a7la7ekayaMixColor(surface, white, 0.18) : a7la7ekayaMixColor(surface, primary, 0.22));
+
+            var bodyFont = window.getComputedStyle(document.body).fontFamily;
+
+            board.style.setProperty('--a7la7ekaya-primary', a7la7ekayaRgbStr(linkPrimary));
+            board.style.setProperty('--a7la7ekaya-primary-dark', a7la7ekayaRgbStr(primaryDark));
+            board.style.setProperty('--a7la7ekaya-primary-light', a7la7ekayaRgbStr(primaryLight));
+            board.style.setProperty('--a7la7ekaya-on-primary', onPrimary);
+            board.style.setProperty('--a7la7ekaya-accent', a7la7ekayaRgbStr(accent));
+            board.style.setProperty('--a7la7ekaya-bg', a7la7ekayaRgbStr(surface));
+            board.style.setProperty('--a7la7ekaya-bg-soft', a7la7ekayaRgbStr(bgSoft));
+            board.style.setProperty('--a7la7ekaya-card-bg', a7la7ekayaRgbStr(cardBg));
+            board.style.setProperty('--a7la7ekaya-text', textColor);
+            board.style.setProperty('--a7la7ekaya-muted', mutedColor);
+            board.style.setProperty('--a7la7ekaya-border', a7la7ekayaRgbStr(border));
+            board.style.setProperty('--a7la7ekaya-chip-bg', a7la7ekayaRgbaStr(linkPrimary, isDarkTheme ? 0.22 : 0.09));
+            board.style.setProperty('--a7la7ekaya-shadow', isDarkTheme ? 'rgba(0, 0, 0, 0.45)' : a7la7ekayaRgbaStr(primaryDark, 0.14));
+            if (bodyFont && bodyFont !== 'serif' && bodyFont !== 'Times New Roman') {
+                board.style.setProperty('--a7la7ekaya-font', bodyFont);
+            }
+        } catch (e) {}
+    }
+
+    function a7la7ekayaGetCache(cfgSig) {
+        try {
+            var raw = localStorage.getItem(A7LA7EKAYA_CACHE_KEY);
+            if (!raw) return null;
+            var obj = JSON.parse(raw);
+            if (Date.now() - obj.time > A7LA7EKAYA_CACHE_TTL) return null;
+            if (obj.cfgSig !== cfgSig) return null;
+            return obj.data;
+        } catch (e) { return null; }
+    }
+
+    function a7la7ekayaSetCache(data, cfgSig) {
+        try {
+            localStorage.setItem(A7LA7EKAYA_CACHE_KEY, JSON.stringify({ time: Date.now(), cfgSig: cfgSig, data: data }));
+        } catch (e) {}
+    }
+
+    function a7la7ekayaValidAvatar(src, imgEl, memberName) {
+        if (!src) return false;
+        var s = src.toLowerCase();
+        if (s.indexOf('data:image/gif') === 0) return false;
+        var bad = [
+            'empty.gif', 'blank.gif', 'spacer', 'noavatar', 'icon_',
+            'online', 'offline', 'pm_', 'email', 'friend', '/ranks/',
+            'rank_', 'i/fa/ranks', 'i/fa/subsilver', 'button', 'gender',
+            'awesomebb/icon', 'smiles/', 'smilies/', 'i/smiles'
+        ];
+        for (var i = 0; i < bad.length; i++) {
+            if (s.indexOf(bad[i]) !== -1) return false;
+        }
+        if (imgEl && a7la7ekayaClosest(imgEl, '#profile-advanced-left, .friends-list, .visitors-list, .sp-rank')) {
+            var altExact = (imgEl.getAttribute('alt') || '').trim();
+            if (!memberName || altExact !== memberName.trim()) return false;
+        }
+        if (imgEl) {
+            var titleAttr = (imgEl.getAttribute('title') || '').trim();
+            var altAttr = (imgEl.getAttribute('alt') || '').trim();
+            if (titleAttr && memberName && titleAttr !== memberName.trim() &&
+                titleAttr.toLowerCase().indexOf('avatar') === -1 &&
+                titleAttr.indexOf('الرمزية') === -1 &&
+                altAttr !== memberName.trim() &&
+                s.indexOf('/avatars/') === -1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function isProfileDocDenied(doc) {
+        if (!doc) return true;
+        var hasBox = !!doc.querySelector('#profile-advanced-details, #profile-advanced-right, .simple-profile-container, .frm-set.profile-view, dl.details, #profile-advanced-avatar');
+        if (hasBox) return false;
+        if (doc.querySelector('form[action*="login"] input[name="password"], input[name="password"]')) return true;
+        return false;
+    }
+
+    function a7la7ekayaExtractAvatar(doc, memberName) {
+        var normName = (memberName || '').trim();
+        var spAvatarImg = doc.querySelector('.simple-profile-container .sp-avatar img, .sp-left-card .sp-avatar img, .sp-avatar img');
+        if (spAvatarImg && a7la7ekayaValidAvatar(spAvatarImg.getAttribute('src'), spAvatarImg, normName)) {
+            return spAvatarImg.getAttribute('src');
+        }
+        var strictSelectors = [
+            '#profile-advanced-avatar img', '.profile-avatar img', '.mod-login-avatar img',
+            '#profile-advanced-right .module:first-child .main-content img',
+            '#profile-advanced-right .module:first-child .inner div:not(.h3) img',
+            '#profile-advanced-right .module:first-child img', '#profile-advanced-right img',
+            '.frm-set.profile-view.left dd img', 'dl.left-box.details:first-child dd img',
+            '.box-content.profile img', '.forumline td.row1.gensmall:first-child > img',
+            '.real_avatar img', 'img[src*="/avatars/"]'
+        ];
+        for (var i = 0; i < strictSelectors.length; i++) {
+            var imgs = doc.querySelectorAll(strictSelectors[i]);
+            for (var j = 0; j < imgs.length; j++) {
+                var src = imgs[j].getAttribute('src') || imgs[j].getAttribute('data-src');
+                if (a7la7ekayaValidAvatar(src, imgs[j], normName)) return src;
+            }
+        }
+        if (normName) {
+            var allImgs = doc.querySelectorAll('img');
+            for (var k = 0; k < allImgs.length; k++) {
+                var alt = (allImgs[k].getAttribute('alt') || '').trim();
+                var srcAlt = allImgs[k].getAttribute('src') || allImgs[k].getAttribute('data-src');
+                if (alt === normName && a7la7ekayaValidAvatar(srcAlt, allImgs[k], normName)) return srcAlt;
+            }
+        }
+        return '';
+    }
+
+    function a7la7ekayaExtractInteractions(doc) {
+        var stats = { totalPosts: '', reputation: '', points: '', topics: '', rank: '', online: false, name: '', color: '' };
+
+        var nameEl = doc.querySelector('.simple-profile-container .sp-username, #profile-advanced-right .h3, .profile-header h1, .maintitle');
+        if (nameEl) {
+            var nClone = nameEl.textContent.replace(/الملف الشخصي|profile|مشاهدة بيانات العضو|:/gi, '').trim();
+            if (nClone && nClone.length < 60) stats.name = nClone;
+        }
+
+        var rankEl = doc.querySelector('.simple-profile-container .sp-rank, .sp-left-card .sp-rank, .profile-rank');
+        if (rankEl) {
+            var rankText = rankEl.textContent.replace(/\s+/g, ' ').trim();
+            if (rankText) stats.rank = rankText;
+        }
+
+        var leftCard = doc.querySelector('.simple-profile-container .sp-left-card, .sp-left-card, #profile-advanced-right, .profile-header');
+        if (doc.querySelector('#profile-advanced-right img[src*="online"]:not([src*="offline"]), .online-status')) {
+            stats.online = true;
+        } else if (leftCard) {
+            var leftDivs = leftCard.querySelectorAll('div, span');
+            for (var d = 0; d < leftDivs.length; d++) {
+                var txt = leftDivs[d].textContent.trim();
+                if (txt === 'متصل' || txt === 'متصل الآن' || txt.toLowerCase() === 'online' ||
+                    (txt.indexOf('متصل') !== -1 && txt.indexOf('غير متصل') === -1 && txt.length < 25)) {
+                    stats.online = true;
+                    break;
+                }
+            }
+        }
+
+        var postsField = doc.querySelector('#field_id-6 .field_uneditable');
+        if (postsField) {
+            var mP = a7la7ekayaToEnglishDigits(postsField.textContent).match(/[\d,]+/);
+            if (mP) stats.totalPosts = mP[0];
+        }
+        var repField = doc.querySelector('#field_id-14 .field_uneditable');
+        if (repField) {
+            var mR = a7la7ekayaToEnglishDigits(repField.textContent).match(/[+-]?\d[\d,]*/);
+            if (mR) stats.reputation = mR[0];
+        }
+        var ptsEl = doc.querySelector('#profile-advanced-points');
+        if (ptsEl) {
+            var mPts = a7la7ekayaToEnglishDigits(ptsEl.textContent).match(/[\d,]+/);
+            if (mPts) stats.points = mPts[0];
+        }
+        var repModEl = doc.querySelector('#profile-advanced-reputation');
+        if (repModEl && !stats.reputation) {
+            var mRep = a7la7ekayaToEnglishDigits(repModEl.textContent).match(/[+-]?\d[\d,]*/);
+            if (mRep) stats.reputation = mRep[0];
+        }
+
+        function parsePair(labelRaw, valRaw) {
+            var lbl = a7la7ekayaNormalizeArabic(labelRaw);
+            var valTxt = a7la7ekayaToEnglishDigits((valRaw || '').trim());
+            if (!lbl) return;
+            if (!stats.rank && (lbl.indexOf('الرتبه') !== -1 || lbl.indexOf('المجموعه') !== -1 || lbl === 'rank')) {
+                var cleanRk = valRaw.replace(/\s+/g, ' ').trim();
+                if (cleanRk && cleanRk.length < 40) stats.rank = cleanRk;
+            }
+            if (!valTxt) return;
+            var mNum = valTxt.match(/([+-]?\d[\d,]*)/);
+            if (!mNum) return;
+            var numVal = mNum[1];
+
+            if (!stats.totalPosts && (lbl.indexOf('المساهمات') !== -1 || lbl.indexOf('المشاركات') !== -1 || lbl === 'posts' || lbl === 'messages')) {
+                stats.totalPosts = numVal;
+            } else if (!stats.reputation && (lbl.indexOf('السمعه') !== -1 || lbl.indexOf('التقييم') !== -1 || lbl.indexOf('الاعجاب') !== -1 || lbl.indexOf('تفاعل') !== -1 || lbl.indexOf('reputation') !== -1 || lbl.indexOf('likes') !== -1)) {
+                stats.reputation = numVal;
+            } else if (!stats.points && (lbl.indexOf('النقاط') !== -1 || lbl.indexOf('نقاط') !== -1 || lbl.indexOf('points') !== -1)) {
+                stats.points = numVal;
+            } else if (!stats.topics && (lbl.indexOf('المواضيع') !== -1 || lbl.indexOf('topics') !== -1)) {
+                stats.topics = numVal;
+            }
+        }
+
+        var spRows = doc.querySelectorAll('.simple-profile-container .sp-row, .sp-right-card .sp-row');
+        for (var r = 0; r < spRows.length; r++) {
+            var lblEl = spRows[r].querySelector('.sp-label');
+            var valEl = spRows[r].querySelector('.sp-value .field_uneditable') || spRows[r].querySelector('.sp-value');
+            if (lblEl && valEl) parsePair(lblEl.textContent, valEl.textContent);
+        }
+
+        var dls = doc.querySelectorAll('#profile-advanced-details dl, .profile-advanced-stats dl, .frm-set dl, dl.details');
+        for (var dlIdx = 0; dlIdx < dls.length; dlIdx++) {
+            var dt = dls[dlIdx].querySelector('dt'), dd = dls[dlIdx].querySelector('dd');
+            if (dt && dd) parsePair(dt.textContent, dd.textContent);
+        }
+
+        var lis = doc.querySelectorAll('#profile-advanced-details ol li, #profile-advanced-details li, .profile-advanced-stats li, .stats-field li');
+        for (var liIdx = 0; liIdx < lis.length; liIdx++) {
+            var liLbl = lis[liIdx].querySelector('.label, span:first-child, strong');
+            if (liLbl) {
+                parsePair(liLbl.textContent, lis[liIdx].textContent.replace(liLbl.textContent, ''));
+            } else if (lis[liIdx].textContent.indexOf(':') !== -1) {
+                var parts = lis[liIdx].textContent.split(':');
+                parsePair(parts[0], parts.slice(1).join(':'));
+            }
+        }
+
+        var trs = doc.querySelectorAll('.forumline tr');
+        for (var trIdx = 0; trIdx < trs.length; trIdx++) {
+            var tds = trs[trIdx].querySelectorAll('td');
+            if (tds.length >= 2) parsePair(tds[0].textContent, tds[1].textContent);
+        }
+
+        return stats;
+    }
+
+    function a7la7ekayaFetchProfile(member) {
+        if (!member || !member.href) return Promise.resolve({ profileLoaded: false });
+        return a7la7ekayaFetchHtml(member.href)
+            .then(function (html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                if (isProfileDocDenied(doc)) return { profileLoaded: false, avatar: '', interactions: {} };
+                var inter = a7la7ekayaExtractInteractions(doc);
+                var nameToUse = member.name || inter.name || '';
+                return {
+                    profileLoaded: true,
+                    detectedName: nameToUse,
+                    avatar: a7la7ekayaExtractAvatar(doc, nameToUse),
+                    interactions: inter
+                };
+            })
+            .catch(function () {
+                return { profileLoaded: false, avatar: '', interactions: {} };
+            });
+    }
+
+    function a7la7ekayaExtractFromBoxElement(boxEl, periodSuffix) {
+        if (!boxEl) return { foundBox: false, member: null };
+        var links = boxEl.querySelectorAll('a');
+        for (var i = 0; i < links.length; i++) {
+            var href = a7la7ekayaNormalizeProfilePath(links[i].getAttribute('href'));
+            if (!href) continue;
+            var name = a7la7ekayaCleanLinkName(links[i]) || (links[i].getAttribute('title') || '').trim();
+            if (!name) continue;
+
+            var colorEl = links[i].querySelector('[style*="color"]');
+            var color = colorEl ? colorEl.style.color : '';
+            var rowContainer = a7la7ekayaClosest(links[i], 'tr, li, .list-row, .user-row, .row') || boxEl;
+
+            var rawCount = '';
+            var countEl = rowContainer.querySelector('.a7la-stat-content-NBPOSTS, td:nth-child(3) span, .posts-count, .count');
+            if (countEl && !countEl.contains(links[i])) rawCount = countEl.textContent.trim();
+
+            if (!rawCount && rowContainer !== boxEl) {
+                var rowTxt = a7la7ekayaToEnglishDigits(rowContainer.textContent.replace(name, ' '));
+                var mNum = rowTxt.match(/(\d[\d,]*)\s*(?:مُساهمة|مساهمة|مساهمات|مشاركة|مشاركات|posts?)?/i);
+                if (mNum) rawCount = mNum[1] + ' مساهمة';
+            }
+
+            var countDisplay = rawCount;
+            if (rawCount && periodSuffix && rawCount.indexOf(periodSuffix) === -1) {
+                countDisplay = rawCount + ' ' + periodSuffix;
+            }
+
+            return {
+                foundBox: true,
+                member: {
+                    name: name,
+                    href: href,
+                    color: color,
+                    countText: countDisplay,
+                    avatar: '',
+                    interactions: {}
+                }
+            };
+        }
+        return { foundBox: true, member: null };
+    }
+
+    function a7la7ekayaFindStatBox(doc, boxClasses, headerKeywords, periodSuffix) {
+        for (var c = 0; c < boxClasses.length; c++) {
+            var exactBox = doc.querySelector('table.a7la-stat-box.' + boxClasses[c] + ', .' + boxClasses[c]);
+            if (exactBox && !isInsideA7la7ekayaBoard(exactBox)) {
+                return a7la7ekayaExtractFromBoxElement(exactBox, periodSuffix);
+            }
+        }
+
+        var boxes = doc.querySelectorAll('.module, .box, .block, .panel, .forabg, .main, .borderwrap, table.forumline, table.tborder, div[class*="stat"], div[id*="stat"]');
+        for (var i = 0; i < boxes.length; i++) {
+            var box = boxes[i];
+            if (isInsideA7la7ekayaBoard(box)) continue;
+            var hdr = box.querySelector('.a7la-stat-header, .h3, h2, h3, h4, .module-title, .block-header, .box-header, .catHead, .cattitle, .maintitle, .main-head, th, .tcat');
+            if (!hdr) continue;
+
+            var hdrTxt = a7la7ekayaNormalizeArabic(hdr.textContent);
+            if (!hdrTxt || hdrTxt.indexOf('موضوع') !== -1 || hdrTxt.indexOf('مواضيع') !== -1 || hdrTxt.indexOf('topics') !== -1) continue;
+
+            for (var k = 0; k < headerKeywords.length; k++) {
+                if (hdrTxt.indexOf(headerKeywords[k]) !== -1) {
+                    return a7la7ekayaExtractFromBoxElement(box, periodSuffix);
+                }
+            }
+        }
+        return { foundBox: false, member: null };
+    }
+
+    function a7la7ekayaPurePostsFromCell(cell) {
+        if (!cell) return '';
+        var txt = a7la7ekayaNormalizeArabic(cell.textContent).replace(/,/g, '').trim();
+        if (!txt) return '';
+        if (txt.indexOf('/') !== -1 || txt.indexOf(':') !== -1) return '';
+        var m = txt.match(/^(\d+)(?:\s*(?:مساهمه|مساهمات|مشاركه|مشاركات|posts?|messages?))?$/i);
+        if (m) return m[1];
+        if (txt.length <= 24) {
+            var m2 = txt.match(/\b(\d+)\b/);
+            if (m2) return m2[1];
+        }
+        return '';
+    }
+
+    function a7la7ekayaParseMemberlistAll(doc, periodSuffix, fallbackLabel, maxItems) {
+        var limit = maxItems || 1;
+        var out = [];
+        var seenUids = {};
+
+        function addRow(item) {
+            var uid = getUserIdFromPath(item.href) || item.href;
+            if (seenUids[uid]) return;
+            seenUids[uid] = true;
+            out.push(item);
+        }
+
+        function scanTables(strictMode) {
+            var tables = doc.querySelectorAll('#memberlist, table.table1, table.table, table.forumline, table');
+            for (var t = 0; t < tables.length && out.length < limit; t++) {
+                var tbl = tables[t];
+                if (a7la7ekayaClosest(tbl, 'header, footer, nav, #header, #footer, .navbar, .modal, #a7la7ekaya-honor-board')) continue;
+
+                var rows = tbl.querySelectorAll('tr');
+                var postsColIdx = -1;
+                var rankColIdx = -1;
+                var isMemberTable = (tbl.id === 'memberlist' || tbl.classList.contains('table1') || tbl.classList.contains('table'));
+                var headerRowIndex = -1;
+
+                for (var hr = 0; hr < Math.min(rows.length, 4); hr++) {
+                    var hCells = rows[hr].querySelectorAll('th, td');
+                    var colCursor = 0;
+                    var foundPostsInRow = -1;
+                    var looksLikeHeader = false;
+
+                    for (var h = 0; h < hCells.length; h++) {
+                        var span = parseInt(hCells[h].getAttribute('colspan') || '1', 10) || 1;
+                        var hTxt = a7la7ekayaNormalizeArabic(hCells[h].textContent);
+
+                        if (hTxt.indexOf('المساهمات') !== -1 || hTxt.indexOf('المشاركات') !== -1 ||
+                            hTxt === 'posts' || hTxt === 'messages' || hTxt.indexOf('مشاركات اليوم') !== -1 || hTxt === 'الرسائل') {
+                            foundPostsInRow = colCursor;
+                            looksLikeHeader = true;
+                        }
+                        if (hTxt.indexOf('الرتبه') !== -1 || hTxt === 'rank' || hTxt.indexOf('المجموعه') !== -1) {
+                            rankColIdx = colCursor;
+                            looksLikeHeader = true;
+                        }
+                        if (hTxt.indexOf('اسم العضو') !== -1 || hTxt === 'العضو' || hTxt === 'الاعضاء' ||
+                            hTxt.indexOf('تاريخ التسجيل') !== -1 || hTxt.indexOf('اخر زياره') !== -1 ||
+                            hTxt === 'username' || hTxt === '#') {
+                            looksLikeHeader = true;
+                        }
+                        colCursor += span;
+                    }
+
+                    if (looksLikeHeader) {
+                        isMemberTable = true;
+                        headerRowIndex = hr;
+                        if (foundPostsInRow !== -1) {
+                            postsColIdx = foundPostsInRow;
+                            break;
+                        }
+                    }
+                }
+
+                if (strictMode && !isMemberTable) continue;
+
+                for (var i = headerRowIndex + 1; i < rows.length && out.length < limit; i++) {
+                    if (rows[i].querySelector('th')) continue;
+                    var cells = rows[i].querySelectorAll('td');
+                    if (cells.length < 2) continue;
+
+                    var firstTxt = a7la7ekayaToEnglishDigits(cells[0].textContent).trim();
+                    if (!strictMode && !/^\d+\.?$/.test(firstTxt) && cells.length < 4) continue;
+
+                    var links = rows[i].querySelectorAll('a');
+                    var chosenLink = null, chosenHref = '', chosenName = '';
+
+                    for (var l = 0; l < links.length; l++) {
+                        var p = a7la7ekayaNormalizeProfilePath(links[l].getAttribute('href'));
+                        if (!p) continue;
+                        var txtName = a7la7ekayaCleanLinkName(links[l]);
+                        if (txtName) {
+                            chosenLink = links[l]; chosenHref = p; chosenName = txtName; break;
+                        } else if (!chosenLink) {
+                            chosenLink = links[l]; chosenHref = p;
+                            chosenName = (links[l].getAttribute('title') || '').trim();
+                            if (!chosenName) {
+                                var imAlt = links[l].querySelector('img');
+                                if (imAlt) chosenName = (imAlt.getAttribute('alt') || '').trim();
+                            }
+                        }
+                    }
+
+                    if (!chosenLink || !chosenHref || !chosenName) continue;
+
+                    var postsNum = '';
+                    if (postsColIdx !== -1 && cells[postsColIdx]) postsNum = a7la7ekayaPurePostsFromCell(cells[postsColIdx]);
+                    if (!postsNum) {
+                        var linkCellIdx = 0;
+                        for (var c = 0; c < cells.length; c++) { if (cells[c].contains(chosenLink)) { linkCellIdx = c; break; } }
+                        for (var c2 = linkCellIdx + 1; c2 < cells.length; c2++) {
+                            if (cells[c2].querySelector('a[href*="privmsg"], a[href*="email"], img')) continue;
+                            var candidate = a7la7ekayaPurePostsFromCell(cells[c2]);
+                            if (candidate) { postsNum = candidate; break; }
+                        }
+                    }
+
+                    if (!strictMode && !postsNum) continue;
+
+                    var inlineAv = '';
+                    var avMini = rows[i].querySelector('td.avatar-mini img, .avatar img');
+                    if (avMini && a7la7ekayaValidAvatar(avMini.getAttribute('src') || avMini.getAttribute('data-src'), avMini, chosenName)) {
+                        inlineAv = avMini.getAttribute('src') || avMini.getAttribute('data-src');
+                    }
+
+                    var rankStr = '';
+                    if (rankColIdx !== -1 && cells[rankColIdx]) {
+                        rankStr = cells[rankColIdx].textContent.replace(/\s+/g, ' ').trim();
+                    }
+
+                    var colorEl = chosenLink.querySelector('[style*="color"]');
+                    var color = colorEl ? colorEl.style.color : (chosenLink.style ? chosenLink.style.color : '');
+                    var countLabel = postsNum ? (postsNum + ' ' + periodSuffix) : fallbackLabel;
+
+                    addRow({
+                        name: chosenName,
+                        href: chosenHref,
+                        color: color,
+                        countText: countLabel,
+                        rankText: rankStr,
+                        avatar: inlineAv,
+                        interactions: {}
+                    });
+                }
+            }
+        }
+
+        scanTables(true);
+        if (!out.length) scanTables(false);
+        if (out.length) return { list: out, status: 'ok' };
+
+        var scope = doc.querySelector('#main-content, #page-body, main, #memberlist, #wrap') || doc.body;
+        if (scope) {
+            var cardCandidates = scope.querySelectorAll('.member, .memberlist-user, .user-card, .users-list > li, .memberlist > div, .block-content .row, .panel .row, ul.members > li, #memberlist li, #memberlist > div');
+            for (var ci = 0; ci < cardCandidates.length && out.length < limit; ci++) {
+                var cardEl = cardCandidates[ci];
+                if (a7la7ekayaClosest(cardEl, 'header, footer, nav, #header, #footer, .navbar, .modal')) continue;
+                var cLinks = cardEl.querySelectorAll('a');
+                for (var cl = 0; cl < cLinks.length; cl++) {
+                    var cPath = a7la7ekayaNormalizeProfilePath(cLinks[cl].getAttribute('href'));
+                    if (!cPath) continue;
+                    var cName = a7la7ekayaCleanLinkName(cLinks[cl]);
+                    if (!cName) continue;
+
+                    var cColorEl = cLinks[cl].querySelector('[style*="color"]');
+                    var cColor = cColorEl ? cColorEl.style.color : '';
+                    var cAvImg = cardEl.querySelector('img');
+                    var cAv = (cAvImg && a7la7ekayaValidAvatar(cAvImg.getAttribute('src') || cAvImg.getAttribute('data-src'), cAvImg, cName))
+                        ? (cAvImg.getAttribute('src') || cAvImg.getAttribute('data-src')) : '';
+
+                    var cNum = '';
+                    var numTargets = cardEl.querySelectorAll('.posts, .messages, .user-posts, .count, span, div');
+                    for (var nt = 0; nt < numTargets.length; nt++) {
+                        if (numTargets[nt].contains(cLinks[cl])) continue;
+                        var cand = a7la7ekayaPurePostsFromCell(numTargets[nt]);
+                        if (cand) { cNum = cand; break; }
+                    }
+
+                    addRow({
+                        name: cName,
+                        href: cPath,
+                        color: cColor,
+                        countText: cNum ? (cNum + ' ' + periodSuffix) : fallbackLabel,
+                        rankText: '',
+                        avatar: cAv,
+                        interactions: {}
+                    });
+                    break;
+                }
+            }
+
+            if (!out.length) {
+                var allScopeLinks = scope.querySelectorAll('a');
+                for (var al = 0; al < allScopeLinks.length && out.length < limit; al++) {
+                    var aEl = allScopeLinks[al];
+                    if (a7la7ekayaClosest(aEl, 'header, footer, nav, #header, #footer, .navbar, .modal, .breadcrumbs, .pagination')) continue;
+                    var aPath = a7la7ekayaNormalizeProfilePath(aEl.getAttribute('href'));
+                    if (!aPath) continue;
+                    var aName = a7la7ekayaCleanLinkName(aEl);
+                    if (!aName) continue;
+                    var aColorEl = aEl.querySelector('[style*="color"]');
+                    addRow({
+                        name: aName,
+                        href: aPath,
+                        color: aColorEl ? aColorEl.style.color : '',
+                        countText: fallbackLabel,
+                        rankText: '',
+                        avatar: '',
+                        interactions: {}
+                    });
+                }
+            }
+
+            if (!out.length) {
+                var mainLogin = scope.querySelector('form[action*="login"] input[name="password"]');
+                if (mainLogin && !a7la7ekayaClosest(mainLogin, '.modal, #login-modal, .login-popup, header, .navbar')) {
+                    return { list: [], status: 'login_required' };
+                }
+            }
+        }
+
+        return { list: out, status: out.length ? 'ok' : 'empty' };
+    }
+
+    function a7la7ekayaFetchMemberlistUrls(urls, periodSuffix, fallbackLabel, maxItems) {
+        var idx = 0;
+        var sawLogin = false;
+        function nextUrl() {
+            if (idx >= urls.length) {
+                return Promise.resolve(sawLogin ? { list: [], status: 'login_required' } : { list: [], status: 'empty' });
+            }
+            var u = urls[idx++];
+            return a7la7ekayaFetchHtml(u)
+                .then(function (html) {
+                    var doc = new DOMParser().parseFromString(html, 'text/html');
+                    var res = a7la7ekayaParseMemberlistAll(doc, periodSuffix, fallbackLabel, maxItems || 1);
+                    if (res.list && res.list.length) return res;
+                    if (res.status === 'login_required') sawLogin = true;
+                    return nextUrl();
+                })
+                .catch(function () { return nextUrl(); });
+        }
+        return nextUrl();
+    }
+
+    /* ======== اكتشاف وتحديد أفضل عضو / مشرف / مراقب / مدير ======== */
+    function classifyRoleText(txt) {
+        var s = a7la7ekayaNormalizeArabic(txt);
+        if (!s) return '';
+        if (s.indexOf('مراقب') !== -1 || s.indexOf('نائب') !== -1 || s.indexOf('super') !== -1 || s.indexOf('supervisor') !== -1 || s.indexOf('global') !== -1) {
+            return 'supervisor';
+        }
+        if (s.indexOf('مدير') !== -1 || s.indexOf('اداره') !== -1 || s.indexOf('ادمن') !== -1 || s.indexOf('مؤسس') !== -1 || s.indexOf('admin') !== -1 || s.indexOf('founder') !== -1) {
+            return 'admin';
+        }
+        if (s.indexOf('مشرف') !== -1 || s.indexOf('moderator') !== -1 || s === 'mod') {
+            return 'mod';
+        }
+        return '';
+    }
+
+    function normClrKey(cStr) {
+        var c = a7la7ekayaParseColor(cStr);
+        return c ? (c.r + ',' + c.g + ',' + c.b) : '';
+    }
+
+    function extractGroupLinksFromDoc(doc, groupMap) {
+        if (!doc) return;
+        var links = doc.querySelectorAll('a[href*="/g"]');
+        for (var i = 0; i < links.length; i++) {
+            if (isInsideA7la7ekayaBoard(links[i])) continue;
+            var href = normAnyPath(links[i].getAttribute('href') || '');
+            if (!/^\/g\d+(?:-[^?#]*)?\/?$/i.test(href.split('?')[0])) continue;
+            var nm = a7la7ekayaCleanLinkName(links[i]);
+            var role = classifyRoleText(nm);
+            if (!role) continue;
+
+            var colorEl = links[i].querySelector('[style*="color"]');
+            var clr = normClrKey(colorEl ? colorEl.style.color : (links[i].style ? links[i].style.color : ''));
+            if (clr) groupMap.colors[role][clr] = true;
+            if (!groupMap.urls[role][href]) {
+                groupMap.urls[role][href] = true;
+                groupMap.urlList[role].push(href);
+            }
+        }
+    }
+
+    function extractMembersFromGroupDoc(doc) {
+        var members = [];
+        var seen = {};
+        var scope = doc.querySelector('#main-content, #page-body, main, .main-content, #wrap') || doc.body;
+        if (!scope) return members;
+        var links = scope.querySelectorAll('a');
+        for (var i = 0; i < links.length; i++) {
+            if (a7la7ekayaClosest(links[i], 'header, footer, nav, #header, #footer, .navbar, .breadcrumbs, .pagination, #a7la7ekaya-honor-board')) continue;
+            var p = a7la7ekayaNormalizeProfilePath(links[i].getAttribute('href'));
+            if (!p) continue;
+            var uid = getUserIdFromPath(p) || p;
+            if (seen[uid]) continue;
+            var nm = a7la7ekayaCleanLinkName(links[i]);
+            if (!nm) continue;
+            seen[uid] = true;
+            var ce = links[i].querySelector('[style*="color"]');
+            members.push({
+                uid: uid,
+                name: nm,
+                href: p,
+                color: ce ? ce.style.color : '',
+                countText: '',
+                avatar: '',
+                interactions: {}
+            });
+        }
+        return members;
+    }
+
+    function resolveManualPick(pickInput, topList, roleMap, fallbackLabel) {
+        var raw = String(pickInput || '').trim();
+        if (!raw) return Promise.resolve(null);
+
+        if (/^\d+$/.test(raw)) {
+            return Promise.resolve({ name: '', href: '/u' + raw, color: '', countText: fallbackLabel, avatar: '', interactions: {} });
+        }
+
+        var asPath = a7la7ekayaNormalizeProfilePath(raw);
+        if (asPath) {
+            return Promise.resolve({ name: '', href: asPath, color: '', countText: fallbackLabel, avatar: '', interactions: {} });
+        }
+
+        var targetNorm = a7la7ekayaNormalizeArabic(raw);
+        var pools = [topList || [], roleMap.adminList || [], roleMap.supervisorList || [], roleMap.modList || []];
+        for (var p = 0; p < pools.length; p++) {
+            for (var i = 0; i < pools[p].length; i++) {
+                if (a7la7ekayaNormalizeArabic(pools[p][i].name) === targetNorm) {
+                    var found = pools[p][i];
+                    return Promise.resolve({
+                        name: found.name,
+                        href: found.href,
+                        color: found.color || '',
+                        countText: found.countText || fallbackLabel,
+                        avatar: found.avatar || '',
+                        interactions: {}
+                    });
+                }
+            }
+        }
+
+        return a7la7ekayaFetchHtml('/memberlist?username=' + encodeURIComponent(raw)).then(function (html) {
+            var res = a7la7ekayaParseMemberlistAll(new DOMParser().parseFromString(html, 'text/html'), 'مساهمة', fallbackLabel, 3);
+            if (res.list && res.list.length) return res.list[0];
+            return null;
+        }).catch(function () { return null; });
+    }
+
+    function resolveRoleWinners(cfg, homeDoc, topList, fallbackMembers) {
+        var needAnyRole = cfg.showBestMember || cfg.showBestMod || cfg.showBestSupervisor || cfg.showBestAdmin;
+        if (!needAnyRole) return Promise.resolve({});
+
+        var groupMap = {
+            colors: { admin: {}, supervisor: {}, mod: {} },
+            urls: { admin: {}, supervisor: {}, mod: {} },
+            urlList: { admin: [], supervisor: [], mod: [] }
+        };
+
+        extractGroupLinksFromDoc(document, groupMap);
+        if (homeDoc) extractGroupLinksFromDoc(homeDoc, groupMap);
+
+        var needGroupsPage = (!groupMap.urlList.admin.length && !groupMap.urlList.supervisor.length && !groupMap.urlList.mod.length);
+        var groupsPageP = needGroupsPage
+            ? a7la7ekayaFetchHtml('/groups').then(function (gh) {
+                extractGroupLinksFromDoc(new DOMParser().parseFromString(gh, 'text/html'), groupMap);
+            }).catch(function () {})
+            : Promise.resolve();
+
+        return groupsPageP.then(function () {
+            var roleMembers = {
+                adminMap: {}, supervisorMap: {}, modMap: {},
+                adminList: [], supervisorList: [], modList: []
+            };
+            var fetchJobs = [];
+
+            function fetchRoleGroup(roleKey) {
+                var urls = groupMap.urlList[roleKey].slice(0, 2);
+                for (var u = 0; u < urls.length; u++) {
+                    (function (gUrl) {
+                        fetchJobs.push(a7la7ekayaFetchHtml(gUrl).then(function (html) {
+                            var list = extractMembersFromGroupDoc(new DOMParser().parseFromString(html, 'text/html'));
+                            for (var m = 0; m < list.length; m++) {
+                                roleMembers[roleKey + 'Map'][list[m].uid] = true;
+                                roleMembers[roleKey + 'List'].push(list[m]);
+                            }
+                        }).catch(function () {}));
+                    })(urls[u]);
+                }
+            }
+
+            if (cfg.showBestAdmin && !cfg.bestAdminPick) fetchRoleGroup('admin');
+            if (cfg.showBestSupervisor && !cfg.bestSupervisorPick) fetchRoleGroup('supervisor');
+            if (cfg.showBestMod && !cfg.bestModPick) fetchRoleGroup('mod');
+            if (cfg.showBestMember && !cfg.bestMemberPick) {
+                if (!cfg.showBestAdmin) fetchRoleGroup('admin');
+                if (!cfg.showBestSupervisor) fetchRoleGroup('supervisor');
+                if (!cfg.showBestMod) fetchRoleGroup('mod');
+            }
+
+            return Promise.all(fetchJobs).then(function () {
+                function memberMatchesRole(m, roleKey) {
+                    var uid = getUserIdFromPath(m.href) || m.href;
+                    if (roleMembers[roleKey + 'Map'][uid]) return true;
+                    if (m.rankText && classifyRoleText(m.rankText) === roleKey) return true;
+                    var ck = normClrKey(m.color);
+                    if (ck && groupMap.colors[roleKey][ck]) return true;
+                    return false;
+                }
+
+                function isAnyStaff(m) {
+                    return memberMatchesRole(m, 'admin') || memberMatchesRole(m, 'supervisor') || memberMatchesRole(m, 'mod');
+                }
+
+                function findAutoRole(roleKey, defaultLabel) {
+                    for (var i = 0; i < topList.length; i++) {
+                        if (memberMatchesRole(topList[i], roleKey)) {
+                            return {
+                                name: topList[i].name,
+                                href: topList[i].href,
+                                color: topList[i].color || '',
+                                countText: topList[i].countText || defaultLabel,
+                                avatar: topList[i].avatar || '',
+                                interactions: {}
+                            };
+                        }
+                    }
+                    var gList = roleMembers[roleKey + 'List'];
+                    if (gList && gList.length) {
+                        return {
+                            name: gList[0].name,
+                            href: gList[0].href,
+                            color: gList[0].color || '',
+                            countText: defaultLabel,
+                            avatar: '',
+                            interactions: {}
+                        };
+                    }
+                    if (roleKey === 'admin') {
+                        return { name: '', href: '/u1', color: '', countText: defaultLabel, avatar: '', interactions: {} };
+                    }
+                    return null;
+                }
+
+                function findAutoMember() {
+                    var pool = (fallbackMembers || []).concat(topList || []);
+                    for (var i = 0; i < pool.length; i++) {
+                        var cand = pool[i];
+                        if (!cand || !cand.name || cand._status) continue;
+                        if (!isAnyStaff(cand) && getUserIdFromPath(cand.href) !== '1') {
+                            return {
+                                name: cand.name,
+                                href: cand.href,
+                                color: cand.color || '',
+                                countText: cand.countText || 'أفضل عضو',
+                                avatar: cand.avatar || '',
+                                interactions: {}
+                            };
+                        }
+                    }
+                    return null;
+                }
+
+                var pMember = !cfg.showBestMember ? Promise.resolve(null) : (cfg.bestMemberPick ? resolveManualPick(cfg.bestMemberPick, topList, roleMembers, 'أفضل عضو') : Promise.resolve(findAutoMember()));
+                var pMod = !cfg.showBestMod ? Promise.resolve(null) : (cfg.bestModPick ? resolveManualPick(cfg.bestModPick, topList, roleMembers, 'أفضل مشرف') : Promise.resolve(findAutoRole('mod', 'أفضل مشرف')));
+                var pSup = !cfg.showBestSupervisor ? Promise.resolve(null) : (cfg.bestSupervisorPick ? resolveManualPick(cfg.bestSupervisorPick, topList, roleMembers, 'أفضل مراقب') : Promise.resolve(findAutoRole('supervisor', 'أفضل مراقب')));
+                var pAdm = !cfg.showBestAdmin ? Promise.resolve(null) : (cfg.bestAdminPick ? resolveManualPick(cfg.bestAdminPick, topList, roleMembers, 'أفضل مدير') : Promise.resolve(findAutoRole('admin', 'أفضل مدير')));
+
+                return Promise.all([pMember, pMod, pSup, pAdm]).then(function (arr) {
+                    return {
+                        bestMember: arr[0],
+                        bestMod: arr[1],
+                        bestSupervisor: arr[2],
+                        bestAdmin: arr[3]
+                    };
+                });
+            });
+        });
+    }
+
+    function a7la7ekayaRenderCard(cardId, iconKey, member, emptyMessage, isVisible, cfg) {
+        var card = document.getElementById(cardId);
+        if (!card) return;
+
+        if (!isVisible) {
+            toggleElVisible(card, false);
+            return;
+        }
+        toggleElVisible(card, true);
+
+        var body = card.querySelector('.a7la7ekaya-body');
+        if (!body) return;
+
+        if (member && member._status === 'login_required') {
+            body.innerHTML = '<div class="a7la7ekaya-empty">سجّل الدخول لعرض متصدر هذه القائمة</div>';
+            return;
+        }
+
+        if (!member || !member.name) {
+            body.innerHTML = '<div class="a7la7ekaya-empty">' + a7la7ekayaEscapeHtml(emptyMessage) + '</div>';
+            return;
+        }
+
+        var profileUrl = a7la7ekayaNormalizeProfilePath(member.href) || '#';
+        var firstLetter = a7la7ekayaEscapeHtml(member.name.charAt(0).toUpperCase());
+        var inter = member.interactions || {};
+        var onlineBadge = (inter.online && cfg.showOnlineDot) ? '<span class="a7la7ekaya-online-dot" title="متصل الآن"></span>' : '';
+        var badgeSvg = A7LA7EKAYA_ICONS[iconKey] || A7LA7EKAYA_ICONS.star;
+
+        var avatarWrapHtml = '';
+        if (cfg.avatarMode !== 'none') {
+            var innerAv = '';
+            if (cfg.avatarMode === 'avatar' && member.avatar) {
+                innerAv = '<img class="a7la7ekaya-avatar-img" src="' + a7la7ekayaEscapeHtml(member.avatar) + '" alt="' + a7la7ekayaEscapeHtml(member.name) + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';">' +
+                          '<div class="a7la7ekaya-avatar-fallback" style="display:none;">' + firstLetter + '</div>';
+            } else {
+                innerAv = '<div class="a7la7ekaya-avatar-fallback">' + firstLetter + '</div>';
+            }
+            avatarWrapHtml =
+                '<div class="a7la7ekaya-avatar-wrap">' +
+                    '<div class="a7la7ekaya-avatar-ring">' + innerAv + '</div>' +
+                    '<div class="a7la7ekaya-crown">' + badgeSvg + '</div>' +
+                    onlineBadge +
+                '</div>';
+        }
+
+        var colorStyle = member.color ? ' style="color:' + a7la7ekayaEscapeHtml(member.color) + ';"' : '';
+        var rankHtml = (cfg.showRankTitle && inter.rank) ? '<div class="a7la7ekaya-rank-title">' + a7la7ekayaEscapeHtml(inter.rank) + '</div>' : '';
+        var statsHtml = (cfg.showStatsChip && member.countText) ? '<div class="a7la7ekaya-stats">' + A7LA7EKAYA_ICONS.flame + '<span>' + a7la7ekayaEscapeHtml(member.countText) + '</span></div>' : '';
+
+        var interHtml = '';
+        if (cfg.showInteractions) {
+            var interItems = [];
+            if (inter.totalPosts) interItems.push('<span class="a7la7ekaya-inter-item">' + A7LA7EKAYA_ICONS.chat + '<span>الكل:</span> <b>' + a7la7ekayaEscapeHtml(inter.totalPosts) + '</b></span>');
+            if (inter.reputation) interItems.push('<span class="a7la7ekaya-inter-item">' + A7LA7EKAYA_ICONS.heart + '<span>السمعة:</span> <b>' + a7la7ekayaEscapeHtml(inter.reputation) + '</b></span>');
+            if (inter.points) interItems.push('<span class="a7la7ekaya-inter-item">' + A7LA7EKAYA_ICONS.point + '<span>النقاط:</span> <b>' + a7la7ekayaEscapeHtml(inter.points) + '</b></span>');
+            if (inter.topics) interItems.push('<span class="a7la7ekaya-inter-item">' + A7LA7EKAYA_ICONS.topic + '<span>المواضيع:</span> <b>' + a7la7ekayaEscapeHtml(inter.topics) + '</b></span>');
+            if (interItems.length) interHtml = '<div class="a7la7ekaya-interactions">' + interItems.join('') + '</div>';
+        }
+
+        var profileBtnHtml = cfg.showProfileBtn
+            ? '<a class="a7la7ekaya-profile-btn" href="' + a7la7ekayaEscapeHtml(profileUrl) + '">عرض الملف الشخصي</a>'
+            : '';
+
+        body.innerHTML =
+            avatarWrapHtml +
+            '<div class="a7la7ekaya-username">' +
+                '<a href="' + a7la7ekayaEscapeHtml(profileUrl) + '"' + colorStyle + '>' + a7la7ekayaEscapeHtml(member.name) + '</a>' +
+            '</div>' +
+            rankHtml +
+            statsHtml +
+            interHtml +
+            profileBtnHtml;
+    }
+
+    function renderAllBoardCards(data) {
+        lastLoadedBoardData = data;
+        var cfg = getActiveHbConfig();
+
+        var titleEl = document.getElementById('a7la7ekaya-hb-title-txt');
+        var subEl = document.getElementById('a7la7ekaya-hb-sub-txt');
+        if (titleEl) titleEl.textContent = cfg.boardTitle || DEFAULT_HB_CFG.boardTitle;
+        if (subEl) {
+            subEl.textContent = cfg.boardSub || DEFAULT_HB_CFG.boardSub;
+            toggleElVisible(subEl, cfg.showHeaderSub);
+        }
+
+        a7la7ekayaRenderCard('a7la7ekaya-card-day', 'sun', data.day, 'لا يوجد مشاركون اليوم حتى الآن', cfg.showDayCard, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-week', 'medal', data.week, 'لا يوجد نشاط مسجل هذا الأسبوع', cfg.showWeekCard && data.hasWeekBox, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-month', 'star', data.month, 'لا يوجد نشاط مسجل هذا الشهر', cfg.showMonthCard && data.hasMonthBox, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-overall', 'crown', data.overall, 'لا تتوفر بيانات متصدر المنتدى', cfg.showOverallCard, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-best-member', 'user', data.bestMember, 'لم يتم تحديد أفضل عضو بعد', cfg.showBestMember, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-best-mod', 'shield', data.bestMod, 'لا يوجد مشرف محدد حالياً', cfg.showBestMod, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-best-supervisor', 'badge', data.bestSupervisor, 'لا يوجد مراقب محدد حالياً', cfg.showBestSupervisor, cfg);
+        a7la7ekayaRenderCard('a7la7ekaya-card-best-admin', 'crown', data.bestAdmin, 'لا يوجد مدير محدد حالياً', cfg.showBestAdmin, cfg);
+    }
+
+    function applySnapFallback(liveMember, snapKey) {
+        if (!remoteHbSnaps || !remoteHbSnaps[snapKey]) return liveMember;
+        var snap = unpackSnap(remoteHbSnaps[snapKey]);
+        if (!snap) return liveMember;
+        if (!liveMember || !liveMember.name || liveMember._status === 'login_required') return snap;
+        if (a7la7ekayaNormalizeArabic(liveMember.name) === a7la7ekayaNormalizeArabic(snap.name)) {
+            if (!liveMember.avatar && snap.avatar) liveMember.avatar = snap.avatar;
+            if (!liveMember.color && snap.color) liveMember.color = snap.color;
+            var it = liveMember.interactions || {};
+            if (!it.totalPosts && !it.points && !it.reputation && snap.interactions) {
+                liveMember.interactions = snap.interactions;
+            }
+        }
+        return liveMember;
+    }
+
+    function detectAdminFromHtml(html) {
+        if (!html) return;
+        var mUid = html.match(/user_id[^0-9-]{1,10}(-?\d+)/i);
+        var mLog = html.match(/session_logged_in[^01]{1,10}([01])/i);
+        if (mUid && mUid[1] === '1' && (!mLog || mLog[1] === '1')) {
+            remoteHbAdminU1 = true;
+            initHbAdminButton();
+        }
+    }
+
+    function loadA7la7ekayaHonorBoard(forceRefresh) {
+        try {
+            fetchGlobalHbConfig(forceRefresh).then(function () {
+                applyA7la7ekayaAdaptiveTheme();
+                var cfg = getActiveHbConfig();
+                var cfgSig = JSON.stringify({
+                    bm: cfg.bestMemberPick, bmo: cfg.bestModPick, bs: cfg.bestSupervisorPick, ba: cfg.bestAdminPick,
+                    sbm: cfg.showBestMember, sbmo: cfg.showBestMod, sbs: cfg.showBestSupervisor, sba: cfg.showBestAdmin,
+                    tu: getGlobalHbTopicUrl()
+                });
+
+                if (!forceRefresh) {
+                    var cached = a7la7ekayaGetCache(cfgSig);
+                    if (cached) {
+                        renderAllBoardCards(cached);
+                        if (!window._userdata) {
+                            a7la7ekayaFetchHtml('/').then(detectAdminFromHtml).catch(function () {});
+                        }
+                        return;
+                    }
+                }
+
+                var dayBox = a7la7ekayaFindStatBox(document, ['area-today'], ['اليوم', 'today'], 'اليوم');
+                var weekBox = a7la7ekayaFindStatBox(document, ['area-week'], ['اسبوع', 'الاسبوع', 'week'], 'هذا الأسبوع');
+                var monthBox = a7la7ekayaFindStatBox(document, ['area-year'], ['سنه', 'السنه', 'عام', 'year'], 'هذه السنة');
+                if (!monthBox.foundBox) monthBox = a7la7ekayaFindStatBox(document, ['area-month'], ['شهر', 'الشهر', 'month'], 'هذا الشهر');
+                var overallBox = a7la7ekayaFindStatBox(document, ['area-posters'], ['في المنتدى', 'افضل 10', 'افضل اعضاء', 'الاكثر مشارك', 'الاكثر مساهم', 'الاكثر نشاط', 'top posters', 'most active'], 'بالمنتدى');
+
+                var homeDocRef = null;
+                function scanDocBoxes(doc) {
+                    if (!dayBox.foundBox) dayBox = a7la7ekayaFindStatBox(doc, ['area-today'], ['اليوم', 'today'], 'اليوم');
+                    if (!weekBox.foundBox) weekBox = a7la7ekayaFindStatBox(doc, ['area-week'], ['اسبوع', 'الاسبوع', 'week'], 'هذا الأسبوع');
+                    if (!monthBox.foundBox) {
+                        monthBox = a7la7ekayaFindStatBox(doc, ['area-year'], ['سنه', 'السنه', 'عام', 'year'], 'هذه السنة');
+                        if (!monthBox.foundBox) monthBox = a7la7ekayaFindStatBox(doc, ['area-month'], ['شهر', 'الشهر', 'month'], 'هذا الشهر');
+                    }
+                    if (!overallBox.foundBox) {
+                        overallBox = a7la7ekayaFindStatBox(doc, ['area-posters'], ['في المنتدى', 'افضل 10', 'افضل اعضاء', 'الاكثر مشارك', 'الاكثر مساهم', 'الاكثر نشاط', 'top posters', 'most active'], 'بالمنتدى');
+                    }
+                }
+
+                var needHome = (!weekBox.foundBox || !monthBox.foundBox || !overallBox.foundBox || cfg.showBestMember || cfg.showBestMod || cfg.showBestSupervisor || cfg.showBestAdmin || !window._userdata);
+                var homePromise = needHome
+                    ? a7la7ekayaFetchHtml('/').then(function (html) {
+                        detectAdminFromHtml(html);
+                        homeDocRef = new DOMParser().parseFromString(html, 'text/html');
+                        scanDocBoxes(homeDocRef);
+                        if (!weekBox.foundBox && !monthBox.foundBox && window.location.pathname !== '/forum') {
+                            return a7la7ekayaFetchHtml('/forum').then(function (fHtml) {
+                                var fDoc = new DOMParser().parseFromString(fHtml, 'text/html');
+                                homeDocRef = fDoc;
+                                scanDocBoxes(fDoc);
+                            }).catch(function () {});
+                        }
+                    }).catch(function () {})
+                    : Promise.resolve();
+
+                var dayPromise = dayBox.member
+                    ? Promise.resolve(dayBox.member)
+                    : a7la7ekayaFetchMemberlistUrls(['/memberlist?mode=today_posters', '/memberlist.forum?mode=today_posters'], 'مساهمة اليوم', 'نجم اليوم', 1).then(function (r) {
+                        return (r.list && r.list.length) ? r.list[0] : (r.status === 'login_required' ? { _status: 'login_required' } : null);
+                    });
+
+                var topListPromise = a7la7ekayaFetchMemberlistUrls([
+                    '/memberlist?mode=posts&order=DESC&submit=Ok&username',
+                    '/memberlist?mode=overall_posters',
+                    '/memberlist?mode=posts&order=DESC',
+                    '/memberlist.forum?mode=overall_posters',
+                    '/memberlist'
+                ], 'مساهمة بالمنتدى', 'متصدر المنتدى', 30);
+
+                Promise.all([dayPromise, homePromise, topListPromise]).then(function (results) {
+                    var finalDay = dayBox.member || results[0];
+                    var weekMember = weekBox.member;
+                    var monthMember = monthBox.member;
+                    var topRes = results[2] || { list: [], status: 'empty' };
+                    var topList = topRes.list || [];
+                    var finalOverall = overallBox.member || (topList.length ? topList[0] : (topRes.status === 'login_required' ? { _status: 'login_required' } : null));
+
+                    return resolveRoleWinners(cfg, homeDocRef, topList, [weekMember, monthMember, finalOverall, finalDay]).then(function (roles) {
+                        var profileCache = {};
+                        function hydrateMember(m) {
+                            if (!m || !m.href || m._status) return Promise.resolve(m);
+                            if (!profileCache[m.href]) profileCache[m.href] = a7la7ekayaFetchProfile(m);
+                            return profileCache[m.href].then(function (prof) {
+                                if (prof.profileLoaded) {
+                                    if (!m.name && prof.detectedName) m.name = prof.detectedName;
+                                    if (prof.avatar) m.avatar = prof.avatar;
+                                    m.interactions = prof.interactions || {};
+                                }
+                                return m;
+                            }).catch(function () { return m; });
+                        }
+
+                        return Promise.all([
+                            hydrateMember(finalDay),
+                            hydrateMember(weekMember),
+                            hydrateMember(monthMember),
+                            hydrateMember(finalOverall),
+                            hydrateMember(roles.bestMember),
+                            hydrateMember(roles.bestMod),
+                            hydrateMember(roles.bestSupervisor),
+                            hydrateMember(roles.bestAdmin)
+                        ]).then(function (hydrated) {
+                            var finalData = {
+                                day: applySnapFallback(hydrated[0], 'day'),
+                                week: applySnapFallback(hydrated[1], 'week'),
+                                month: applySnapFallback(hydrated[2], 'month'),
+                                overall: applySnapFallback(hydrated[3], 'overall'),
+                                bestMember: applySnapFallback(hydrated[4], 'bestMember'),
+                                bestMod: applySnapFallback(hydrated[5], 'bestMod'),
+                                bestSupervisor: applySnapFallback(hydrated[6], 'bestSupervisor'),
+                                bestAdmin: applySnapFallback(hydrated[7], 'bestAdmin'),
+                                hasWeekBox: weekBox.foundBox || !!(remoteHbSnaps && remoteHbSnaps.week),
+                                hasMonthBox: monthBox.foundBox || !!(remoteHbSnaps && remoteHbSnaps.month)
+                            };
+                            a7la7ekayaSetCache(finalData, cfgSig);
+                            renderAllBoardCards(finalData);
+                        });
+                    });
+                }).catch(function () {
+                    renderAllBoardCards({
+                        day: null, week: null, month: null, overall: null,
+                        bestMember: null, bestMod: null, bestSupervisor: null, bestAdmin: null,
+                        hasWeekBox: false, hasMonthBox: false
+                    });
+                });
+            });
+        } catch (e) {}
+    }
+
+    /* ======== نافذة الإعدادات الخاصة بالإدارة U1 ======== */
+    function openHbSettingsModal() {
+        if (!isAdminU1()) return;
+        var existing = document.getElementById('a7la7ekaya-hb-modal-backdrop');
+        if (existing) existing.parentNode.removeChild(existing);
+
+        var cfg = getActiveHbConfig();
+        var curTopicUrl = getGlobalHbTopicUrl();
+        var hasGlobalCodeInPage = !!(window.A7LA7EKAYA_HB_CFG_TOPIC || window.A7LA7EKAYA_SP_CFG_TOPIC || window.A7LA7EKAYA_HB_CFG);
+        var statusBannerHtml = hasGlobalCodeInPage
+            ? '<div style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">مؤشر التعميم: كود الربط مفعّل في صفحة البوابة، وأي حفظ هنا يطبق تلقائياً لجميع الأعضاء والزوار.</div>'
+            : '<div style="background:#fee2e2;border:1px solid #fca5a5;color:#991b1b;padding:7px 10px;border-radius:6px;font-size:11.5px;font-weight:700;">تنبيه: لكي يرى الأعضاء والزوار إعداداتك تلقائياً، أضف السطر window.A7LA7EKAYA_HB_CFG_TOPIC="/t100-topic"; فوق وسم &lt;script&gt; أو انسخ كود التعميم بالأسفل وضعه في صفحة لوحة الشرف.</div>';
+
+        var wrap = document.createElement('div');
+        wrap.id = 'a7la7ekaya-hb-modal-backdrop';
+
+        function chk(id, val, label) {
+            return '<label class="a7la7ekaya-hb-cfg-check"><input type="checkbox" id="' + id + '"' + (val ? ' checked="checked"' : '') + '> <span>' + label + '</span></label>';
+        }
+        function selOpt(val, cur, text) {
+            return '<option value="' + val + '"' + (cur === val ? ' selected="selected"' : '') + '>' + text + '</option>';
+        }
+
+        wrap.innerHTML =
+            '<div class="a7la7ekaya-hb-modal">' +
+                '<div class="a7la7ekaya-hb-modal-head">' +
+                    '<span>إعدادات لوحة الشرف والمميزين (خاص بالإدارة U1)</span>' +
+                    '<button type="button" class="a7la7ekaya-hb-modal-close" id="hb-m-close">&times;</button>' +
+                '</div>' +
+                '<div class="a7la7ekaya-hb-modal-body">' +
+                    statusBannerHtml +
+                    '<div class="a7la7ekaya-hb-cfg-group">' +
+                        '<div class="a7la7ekaya-hb-cfg-title">1) خيارات عرض البطاقات</div>' +
+                        '<div class="a7la7ekaya-hb-cfg-grid">' +
+                            chk('hb-showDayCard', cfg.showDayCard, 'إظهار بطاقة متصدر اليوم') +
+                            chk('hb-showWeekCard', cfg.showWeekCard, 'إظهار بطاقة متصدر الأسبوع') +
+                            chk('hb-showMonthCard', cfg.showMonthCard, 'إظهار بطاقة متصدر الشهر') +
+                            chk('hb-showOverallCard', cfg.showOverallCard, 'إظهار بطاقة متصدر المنتدى') +
+                            chk('hb-showBestMember', cfg.showBestMember, 'إظهار بطاقة أفضل عضو') +
+                            chk('hb-showBestMod', cfg.showBestMod, 'إظهار بطاقة أفضل مشرف') +
+                            chk('hb-showBestSupervisor', cfg.showBestSupervisor, 'إظهار بطاقة أفضل مراقب') +
+                            chk('hb-showBestAdmin', cfg.showBestAdmin, 'إظهار بطاقة أفضل مدير') +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="a7la7ekaya-hb-cfg-group">' +
+                        '<div class="a7la7ekaya-hb-cfg-title">2) خيارات عرض تفاصيل العضو والصور</div>' +
+                        '<div class="a7la7ekaya-hb-cfg-grid">' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>صورة العضو في البطاقات</label><select id="hb-avatarMode">' +
+                                selOpt('avatar', cfg.avatarMode, 'إظهار صورة العضو') +
+                                selOpt('letter', cfg.avatarMode, 'إظهار أول حرف من الاسم') +
+                                selOpt('none', cfg.avatarMode, 'إخفاء الصورة والحرف') +
+                            '</select></div>' +
+                            chk('hb-showInteractions', cfg.showInteractions, 'إظهار شريط التفاعلات (الكل/السمعة/النقاط)') +
+                            chk('hb-showRankTitle', cfg.showRankTitle, 'إظهار رتبة العضو') +
+                            chk('hb-showStatsChip', cfg.showStatsChip, 'إظهار شارة عدد المساهمات') +
+                            chk('hb-showProfileBtn', cfg.showProfileBtn, 'إظهار زر عرض الملف الشخصي') +
+                            chk('hb-showOnlineDot', cfg.showOnlineDot, 'إظهار نقطة متصل الآن') +
+                            chk('hb-showHeaderSub', cfg.showHeaderSub, 'إظهار النص الفرعي أسفل العنوان') +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="a7la7ekaya-hb-cfg-group">' +
+                        '<div class="a7la7ekaya-hb-cfg-title">3) تحديد المميزين (اتركه فارغاً للاختيار التلقائي، أو اكتب رقم/رابط/اسم العضو)</div>' +
+                        '<div class="a7la7ekaya-hb-cfg-grid">' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>أفضل عضو (مثال: /u5 أو 5 أو الاسم)</label><input type="text" id="hb-bestMemberPick" placeholder="تلقائي إذا تركته فارغاً" value="' + a7la7ekayaEscapeHtml(cfg.bestMemberPick) + '"></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>أفضل مشرف (مثال: /u8 أو 8 أو الاسم)</label><input type="text" id="hb-bestModPick" placeholder="تلقائي إذا تركته فارغاً" value="' + a7la7ekayaEscapeHtml(cfg.bestModPick) + '"></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>أفضل مراقب (مثال: /u4 أو 4 أو الاسم)</label><input type="text" id="hb-bestSupervisorPick" placeholder="تلقائي إذا تركته فارغاً" value="' + a7la7ekayaEscapeHtml(cfg.bestSupervisorPick) + '"></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>أفضل مدير (مثال: /u1 أو 1 أو الاسم)</label><input type="text" id="hb-bestAdminPick" placeholder="تلقائي إذا تركته فارغاً" value="' + a7la7ekayaEscapeHtml(cfg.bestAdminPick) + '"></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="a7la7ekaya-hb-cfg-group">' +
+                        '<div class="a7la7ekaya-hb-cfg-title">4) العناوين والألوان</div>' +
+                        '<div class="a7la7ekaya-hb-cfg-grid">' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>العنوان الرئيسي</label><input type="text" id="hb-boardTitle" value="' + a7la7ekayaEscapeHtml(cfg.boardTitle) + '"></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>النص الفرعي</label><input type="text" id="hb-boardSub" value="' + a7la7ekayaEscapeHtml(cfg.boardSub) + '"></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>نمط الألوان</label><select id="hb-themeMode">' +
+                                selOpt('auto', cfg.themeMode, 'تلقائي حسب استايل المنتدى') +
+                                selOpt('custom', cfg.themeMode, 'ألوان مخصصة') +
+                            '</select></div>' +
+                            '<div class="a7la7ekaya-hb-cfg-field"><label>اللون الأساسي / لون التمييز</label><div style="display:flex;gap:8px;align-items:center;">' +
+                                '<input type="color" id="hb-customPrimary" value="' + a7la7ekayaEscapeHtml(cfg.customPrimary) + '"> ' +
+                                '<input type="color" id="hb-customAccent" value="' + a7la7ekayaEscapeHtml(cfg.customAccent) + '">' +
+                            '</div></div>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="a7la7ekaya-hb-cfg-group">' +
+                        '<div class="a7la7ekaya-hb-cfg-title">5) التعميم على جميع الأعضاء والزوار</div>' +
+                        '<div class="a7la7ekaya-hb-cfg-field" style="margin-bottom:8px;">' +
+                            '<label>رابط موضوع حفظ الإعدادات بالمنتدى (في قسم عام يراه الزوار - مثال: /t100-topic)</label>' +
+                            '<input type="text" id="hb-topicUrl" placeholder="/t100-topic" value="' + a7la7ekayaEscapeHtml(curTopicUrl) + '">' +
+                        '</div>' +
+                        '<div id="hb-save-status" style="font-size:11px;color:#475569;margin-bottom:6px;">يمكنك حفظ الإعدادات داخل الموضوع أو نسخ كود التعميم بالأسفل ولصقه فوق كود لوحة الشرف.</div>' +
+                        '<textarea class="a7la7ekaya-hb-export-box" id="hb-export-code" readonly="readonly"></textarea>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="a7la7ekaya-hb-modal-foot">' +
+                    '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+                        '<button type="button" class="a7la7ekaya-hb-mbtn a7la7ekaya-hb-mbtn-primary" id="hb-m-save">حفظ وتطبيق للجميع</button>' +
+                        '<button type="button" class="a7la7ekaya-hb-mbtn a7la7ekaya-hb-mbtn-blue" id="hb-m-copy">نسخ كود التعميم</button>' +
+                    '</div>' +
+                    '<button type="button" class="a7la7ekaya-hb-mbtn a7la7ekaya-hb-mbtn-danger" id="hb-m-reset">استعادة الافتراضي</button>' +
+                '</div>' +
+            '</div>';
+
+        document.body.appendChild(wrap);
+
+        function collectHbCfg() {
+            return {
+                boardTitle: document.getElementById('hb-boardTitle').value.trim() || DEFAULT_HB_CFG.boardTitle,
+                boardSub: document.getElementById('hb-boardSub').value.trim() || DEFAULT_HB_CFG.boardSub,
+                showHeaderSub: document.getElementById('hb-showHeaderSub').checked,
+                showDayCard: document.getElementById('hb-showDayCard').checked,
+                showWeekCard: document.getElementById('hb-showWeekCard').checked,
+                showMonthCard: document.getElementById('hb-showMonthCard').checked,
+                showOverallCard: document.getElementById('hb-showOverallCard').checked,
+                showBestMember: document.getElementById('hb-showBestMember').checked,
+                showBestMod: document.getElementById('hb-showBestMod').checked,
+                showBestSupervisor: document.getElementById('hb-showBestSupervisor').checked,
+                showBestAdmin: document.getElementById('hb-showBestAdmin').checked,
+                avatarMode: document.getElementById('hb-avatarMode').value,
+                showInteractions: document.getElementById('hb-showInteractions').checked,
+                showRankTitle: document.getElementById('hb-showRankTitle').checked,
+                showStatsChip: document.getElementById('hb-showStatsChip').checked,
+                showProfileBtn: document.getElementById('hb-showProfileBtn').checked,
+                showOnlineDot: document.getElementById('hb-showOnlineDot').checked,
+                bestMemberPick: document.getElementById('hb-bestMemberPick').value.trim(),
+                bestModPick: document.getElementById('hb-bestModPick').value.trim(),
+                bestSupervisorPick: document.getElementById('hb-bestSupervisorPick').value.trim(),
+                bestAdminPick: document.getElementById('hb-bestAdminPick').value.trim(),
+                themeMode: document.getElementById('hb-themeMode').value,
+                customPrimary: document.getElementById('hb-customPrimary').value,
+                customAccent: document.getElementById('hb-customAccent').value
+            };
+        }
+
+        function updateExportBox(cObj, tUrlVal) {
+            var box = document.getElementById('hb-export-code');
+            if (!box) return;
+            var out = '\x3Cscript type="text/javascript">';
+            if (tUrlVal) out += 'window.A7LA7EKAYA_HB_CFG_TOPIC=' + JSON.stringify(tUrlVal) + ';';
+            out += 'window.A7LA7EKAYA_HB_CFG=' + JSON.stringify(cObj) + ';\x3C/script>';
+            box.value = out;
+        }
+        updateExportBox(cfg, curTopicUrl);
+
+        document.getElementById('hb-m-close').onclick = function () {
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        };
+        wrap.onclick = function (ev) {
+            if (ev.target === wrap && wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        };
+
+        document.getElementById('hb-m-save').onclick = function () {
+            var newCfg = collectHbCfg();
+            var topicUrlInput = (document.getElementById('hb-topicUrl').value || '').trim();
+            var statusEl = document.getElementById('hb-save-status');
+            var saveBtn = document.getElementById('hb-m-save');
+
+            try { localStorage.setItem(A7LA7EKAYA_ADMIN_CFG_KEY, JSON.stringify(newCfg)); } catch (e) {}
+            if (topicUrlInput) {
+                try { localStorage.setItem('a7la7ekaya_hb_topic_url', topicUrlInput); } catch (e) {}
+            }
+            updateExportBox(newCfg, topicUrlInput);
+
+            var needRefetch = (newCfg.bestMemberPick !== cfg.bestMemberPick) ||
+                              (newCfg.bestModPick !== cfg.bestModPick) ||
+                              (newCfg.bestSupervisorPick !== cfg.bestSupervisorPick) ||
+                              (newCfg.bestAdminPick !== cfg.bestAdminPick) ||
+                              (newCfg.showBestMember && !cfg.showBestMember) ||
+                              (newCfg.showBestMod && !cfg.showBestMod) ||
+                              (newCfg.showBestSupervisor && !cfg.showBestSupervisor) ||
+                              (newCfg.showBestAdmin && !cfg.showBestAdmin);
+
+            applyA7la7ekayaAdaptiveTheme();
+            if (needRefetch || !lastLoadedBoardData) {
+                loadA7la7ekayaHonorBoard(true);
+            } else {
+                renderAllBoardCards(lastLoadedBoardData);
+            }
+
+            if (topicUrlInput) {
+                saveBtn.disabled = true;
+                if (statusEl) {
+                    statusEl.style.color = '#b45309';
+                    statusEl.textContent = 'جاري حفظ الإعدادات وتعميمها داخل موضوع المنتدى...';
+                }
+                setTimeout(function () {
+                    saveHbConfigToTopic(topicUrlInput, newCfg, packSnaps(lastLoadedBoardData), function (ok, msg) {
+                        saveBtn.disabled = false;
+                        if (statusEl) {
+                            statusEl.style.color = ok ? '#15803d' : '#dc2626';
+                            statusEl.textContent = msg;
+                        }
+                        if (ok) {
+                            var extra = (window.A7LA7EKAYA_HB_CFG_TOPIC || window.A7LA7EKAYA_SP_CFG_TOPIC)
+                                ? ''
+                                : '\n\nخطوة أخيرة لمرة واحدة فقط ليراها الأعضاء والزوار: ضع السطر التالي فوق كود <script> الخاص بلوحة الشرف:\nwindow.A7LA7EKAYA_HB_CFG_TOPIC="' + topicUrlInput + '";';
+                            alert(msg + extra);
+                            if ((window.A7LA7EKAYA_HB_CFG_TOPIC || window.A7LA7EKAYA_SP_CFG_TOPIC) && wrap.parentNode) {
+                                wrap.parentNode.removeChild(wrap);
+                            }
+                        } else {
+                            alert('لم يتم الحفظ للجميع! تم الحفظ في متصفحك فقط بسبب:\n' + msg);
+                        }
+                    });
+                }, needRefetch ? 1200 : 100);
+            } else {
+                alert('تم الحفظ في متصفحك للمعاينة فقط!\nلتعميمها على جميع الأعضاء والزوار: ضع رابط موضوع حفظ الإعدادات أو انسخ كود التعميم بالأسفل وضعه فوق كود لوحة الشرف.');
+            }
+        };
+
+        document.getElementById('hb-m-copy').onclick = function () {
+            var newCfg = collectHbCfg();
+            var topicUrlInput = (document.getElementById('hb-topicUrl').value || '').trim();
+            try { localStorage.setItem(A7LA7EKAYA_ADMIN_CFG_KEY, JSON.stringify(newCfg)); } catch (e) {}
+            updateExportBox(newCfg, topicUrlInput);
+            var box = document.getElementById('hb-export-code');
+            box.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(box.value).catch(function () {});
+            }
+            alert('تم نسخ كود التعميم! الصقه فوق كود لوحة الشرف ليطبق لدى جميع الأعضاء والزوار.');
+        };
+
+        document.getElementById('hb-m-reset').onclick = function () {
+            try {
+                localStorage.removeItem(A7LA7EKAYA_ADMIN_CFG_KEY);
+                localStorage.removeItem(A7LA7EKAYA_TOPIC_CFG_KEY);
+                localStorage.removeItem(A7LA7EKAYA_CACHE_KEY);
+            } catch (e) {}
+            applyA7la7ekayaAdaptiveTheme();
+            loadA7la7ekayaHonorBoard(true);
+            if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
+        };
+    }
+
+    function initHbAdminButton() {
+        var cfgBtn = document.getElementById('a7la7ekaya-cfg-btn');
+        if (!cfgBtn) return;
+        if (isAdminU1()) {
+            toggleElVisible(cfgBtn, true);
+            cfgBtn.onclick = openHbSettingsModal;
+        } else {
+            toggleElVisible(cfgBtn, false);
+        }
+    }
+
+    window.a7la7ekayaHonorBoard = {
+        refresh: function () { loadA7la7ekayaHonorBoard(true); },
+        updateTheme: applyA7la7ekayaAdaptiveTheme
+    };
+
+    var refreshBtn = document.getElementById('a7la7ekaya-refresh-btn');
+    if (refreshBtn) {
+        refreshBtn.addEventListener('click', function () {
+            loadA7la7ekayaHonorBoard(true);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            initHbAdminButton();
+            loadA7la7ekayaHonorBoard(false);
+        });
+    } else {
+        initHbAdminButton();
+        loadA7la7ekayaHonorBoard(false);
+    }
+
+    window.addEventListener('load', function () {
+        applyA7la7ekayaAdaptiveTheme();
+        initHbAdminButton();
+        setTimeout(initHbAdminButton, 500);
+        if (!loadedHbFromTopic && getGlobalHbTopicUrl()) {
+            loadA7la7ekayaHonorBoard(true);
+        }
+    });
+})();
